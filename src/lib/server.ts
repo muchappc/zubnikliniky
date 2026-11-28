@@ -87,20 +87,20 @@ export const siteUrl = () => env('PUBLIC_SITE_URL') || 'https://www.zubnikliniky
 // ADMIN_EMAIL může obsahovat víc adres oddělených čárkou (např. leady@ a soukromý Gmail).
 export const adminEmail = () => (env('ADMIN_EMAIL') || '').split(',').map((s) => s.trim()).filter(Boolean);
 
-const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+export const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 // Odeslání e-mailu přes Resend (https://resend.com). Bez klíče jen zaloguje.
-export async function sendMail(opts: { to: string | string[]; subject: string; text: string; replyTo?: string }) {
+export async function sendMail(opts: { to: string | string[]; subject: string; text: string; replyTo?: string; html?: string; headers?: Record<string, string> }) {
   const key = env('RESEND_API_KEY');
   const from = env('MAIL_FROM') || 'zubnikliniky.cz <leady@zubnikliniky.cz>';
   if (!key) { console.warn('[mail] RESEND_API_KEY chybí, e-mail neodeslán:', opts.subject, opts.to); return false; }
-  const html = `<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.55;color:#06303b;max-width:560px">${escapeHtml(opts.text)
+  const html = opts.html ?? `<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.55;color:#06303b;max-width:560px">${escapeHtml(opts.text)
     .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" style="color:#034758">$1</a>')
     .replace(/\n/g, '<br>')}</div>`;
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ from, to: opts.to, subject: opts.subject, text: opts.text, html, reply_to: opts.replyTo }),
+    body: JSON.stringify({ from, to: opts.to, subject: opts.subject, text: opts.text, html, reply_to: opts.replyTo, headers: opts.headers }),
   });
   if (!res.ok) { console.error('[mail] Resend chyba', res.status, await res.text()); return false; }
   return true;

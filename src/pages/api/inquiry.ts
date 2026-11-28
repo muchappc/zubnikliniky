@@ -1,4 +1,4 @@
-import { handler, json, db, getClinic, str, email, hash, sendMail, adminEmail, siteUrl, clinicLink, HttpError } from '../../lib/server';
+import { handler, json, db, getClinic, str, email, hash, sendMail, adminEmail, siteUrl, clinicLink, escapeHtml as h, HttpError } from '../../lib/server';
 import { INSURER_BY_CODE } from '../../lib/taxonomy.mjs';
 export const prerender = false;
 
@@ -15,24 +15,21 @@ const SHORT: Record<string, string> = {
 export function clinicMail(c: { id: string; slug: string; display_name: string }, p: { name: string; phone: string; mail: string; typeKey: string; ins: string; message: string }) {
   const type = TYPES[p.typeKey] ?? 'Jiné';
   const insShort = p.ins.split(' (')[0];
-  return {
-    subject: `Nový pacient: ${SHORT[p.typeKey] ?? 'dotaz'}${insShort && !insShort.startsWith('neuvedeno') ? ', ' + insShort : ''} – ${p.name}`,
-    text: `Dobrý den,
+  const profile = `${siteUrl()}/zubar/${c.slug}`;
+  const unsub = clinicLink(c.id, 'odhlasit');
+  const subject = `Nový pacient: ${SHORT[p.typeKey] ?? 'dotaz'}${insShort && !insShort.startsWith('neuvedeno') ? ', ' + insShort : ''} – ${p.name}`;
+  const rows: [string, string][] = [['Jméno', p.name], ['Telefon', p.phone], ['E-mail', p.mail], ['Zájem o', type], ['Pojišťovna', p.ins]];
+
+  const text = `Dobrý den,
 
 přes web zubnikliniky.cz vás kontaktoval pacient, který hledá zubaře. Předávám vám jeho poptávku:
 
-Jméno: ${p.name}
-Telefon: ${p.phone}
-E-mail: ${p.mail}
-Zájem o: ${type}
-Pojišťovna: ${p.ins}
+${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}
 Zpráva: ${p.message || '(bez zprávy)'}
 
 Pacientovi můžete odpovědět přímo na tento e-mail – odpověď půjde rovnou jemu. Nebo mu zavolejte.
 
-BERETE TEĎ NOVÉ PACIENTY?
-Stačí kliknout, údaj se propíše na váš profil a podle něj vás budou pacienti kontaktovat:
-
+Berete teď nové pacienty? Stačí kliknout, údaj se propíše na váš profil:
 Ano, beru: ${clinicLink(c.id, 'ano')}
 Jen omezeně: ${clinicLink(c.id, 'omezene')}
 Ne, neberu: ${clinicLink(c.id, 'ne')}
@@ -41,13 +38,26 @@ Pokud nové pacienty nepřijímáte, budu rád, když to pacientovi krátce nap�
 
 S pozdravem
 zubnikliniky.cz – Martin Mucha
-přehled zubních ordinací v ČR
 
 ---
-Tento e-mail jste dostali, protože pacient vyplnil poptávku na profilu vaší ordinace (${siteUrl()}/zubar/${c.slug}) a souhlasil s předáním svých údajů.
-Údaje o ordinaci si můžete zdarma upravit: ${siteUrl()}/pro-zubare?ordinace=${encodeURIComponent(c.slug)}#formular
-Nechcete poptávky z webu dostávat? ${clinicLink(c.id, 'odhlasit')}`,
-  };
+E-mail jste dostali, protože pacient vyplnil poptávku na profilu vaší ordinace a souhlasil s předáním údajů. Profil a úprava údajů: ${profile}
+Nechcete poptávky dostávat? ${unsub}`;
+
+  const btn = (href: string, label: string, primary = false) =>
+    `<a href="${h(href)}" style="display:inline-block;margin:0 6px 8px 0;padding:10px 16px;border-radius:999px;text-decoration:none;font-weight:600;font-size:14px;${primary ? 'background:#034758;color:#ffffff;' : 'background:#ffffff;color:#034758;border:1px solid #9fd8da;'}">${label}</a>`;
+  const html = `<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-size:15px;line-height:1.55;color:#06303b;max-width:560px">
+<p>Dobrý den,</p>
+<p>přes web zubnikliniky.cz vás kontaktoval pacient, který hledá zubaře. Předávám vám jeho poptávku:</p>
+<table style="border-collapse:collapse;margin:6px 0 14px;font-size:15px">${rows.map(([k, v]) => `<tr><td style="padding:3px 14px 3px 0;color:#4b6b72">${k}</td><td style="padding:3px 0"><strong>${h(v)}</strong></td></tr>`).join('')}</table>
+${p.message ? `<p style="background:#f2f8f8;border-left:3px solid #00bec1;padding:10px 14px;margin:0 0 14px">${h(p.message).replace(/\n/g, '<br>')}</p>` : ''}
+<p>Pacientovi můžete <strong>odpovědět přímo na tento e-mail</strong> – odpověď půjde rovnou jemu. Nebo mu zavolejte.</p>
+<p style="margin:22px 0 8px"><strong>Berete teď nové pacienty?</strong> Stačí kliknout, údaj se propíše na váš profil:</p>
+<p style="margin:0 0 14px">${btn(clinicLink(c.id, 'ano'), 'Ano, beru', true)}${btn(clinicLink(c.id, 'omezene'), 'Jen omezeně')}${btn(clinicLink(c.id, 'ne'), 'Ne, neberu')}</p>
+<p>Pokud nové pacienty nepřijímáte, budu rád, když to pacientovi krátce napíšete, ať zbytečně nečeká.</p>
+<p>S pozdravem<br>zubnikliniky.cz – Martin Mucha</p>
+<p style="margin-top:26px;padding-top:12px;border-top:1px solid #d5e4e5;font-size:12px;color:#6b8a90">E-mail jste dostali, protože pacient vyplnil poptávku na <a href="${h(profile)}" style="color:#6b8a90">profilu vaší ordinace</a> a souhlasil s předáním údajů. Na profilu si můžete zdarma upravit údaje. Nechcete poptávky dostávat? <a href="${h(unsub)}" style="color:#6b8a90">Odhlásit</a>.</p>
+</div>`;
+  return { subject, text, html, headers: { 'List-Unsubscribe': `<${unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } };
 }
 
 export const POST = handler(async (b, { ip }) => {
@@ -72,7 +82,7 @@ export const POST = handler(async (b, { ip }) => {
   let sent = false;
   if (target) {
     const m = clinicMail(c, { name, phone, mail, typeKey: b.patient_type, ins, message });
-    sent = await sendMail({ to: target, replyTo: mail, subject: m.subject, text: m.text });
+    sent = await sendMail({ to: target, replyTo: mail, ...m });
   }
   const { error } = await db().from('inquiries').insert({
     clinic_id: c.id, name, phone, email: mail, insurer: b.insurer || null, patient_type: b.patient_type, message,
