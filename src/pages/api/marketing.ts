@@ -9,11 +9,15 @@ export const POST = handler(async (b) => {
   const phone = str(b.phone, { max: 30, name: 'Telefon' });
   const message = str(b.message, { max: 4000, name: 'Zpráva' });
   const source = str(b.source, { max: 60, name: 'Zdroj' }) || 'web';
+  const LABELS: Record<string, string> = { premium: 'prémiový profil', marketing: 'marketing (reklamy)', web: 'nový web' };
+  const interests = ([] as unknown[]).concat(b.interest ?? []).map(String).filter((k) => k in LABELS);
+  if (b.interest !== undefined && !interests.length) throw new HttpError(400, 'Zaškrtněte prosím, o co máte zájem.');
+  const want = interests.map((k) => LABELS[k]).join(', ');
   if (!adminEmail().length) throw new HttpError(503, 'Formulář zatím není nastavený. Napište mi prosím e-mailem.');
   await sendMail({
     to: adminEmail(), replyTo: mail,
-    subject: `Zájem o marketing (${source}): ${clinic_name}`,
-    text: `${contact_name}\n${mail}\n${phone}\n\nOrdinace: ${clinic_name}\n\n${message}`,
+    subject: `${want ? 'Zájem: ' + want : 'Zájem o marketing'} (${source}): ${clinic_name}`,
+    text: `${contact_name}\n${mail}\n${phone}\n\nOrdinace: ${clinic_name}${want ? '\nZájem: ' + want : ''}\n\n${message}`,
   });
   await sendMail({ to: mail, subject: 'Vaši zprávu mám – zubnikliniky.cz', text: `Dobrý den,\n\nděkuji za zprávu ohledně ordinace ${clinic_name}. Ozvu se vám do dvou pracovních dnů.\n\nMartin Mucha\nzubnikliniky.cz` });
   return json({ ok: true, message: 'Děkuji, zprávu mám. Ozvu se vám do dvou pracovních dnů.' });

@@ -1,6 +1,6 @@
 // Pomocné funkce pro serverové API (běží na Vercelu jako serverless funkce).
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 const env = (k: string) => process.env[k] ?? (import.meta.env as any)[k] ?? '';
 
@@ -49,6 +49,19 @@ export function handler(fn: (body: any, ctx: { request: Request; ip: string }) =
 export const hash = (s: string) => createHash('sha256').update(env('HASH_SALT') + '|' + s.trim().toLowerCase()).digest('hex');
 export const token = () => randomBytes(24).toString('base64url');
 
+// Podepsané odkazy pro ordinace (potvrzení stavu, odhlášení) – bez přihlašování, platné jen pro danou ordinaci a akci.
+export const CLINIC_ACTIONS = ['ano', 'omezene', 'ne', 'odhlasit'] as const;
+export type ClinicAction = typeof CLINIC_ACTIONS[number];
+const sign = (clinicId: string, action: string) =>
+  createHmac('sha256', env('HASH_SALT') + '|clinic-link').update(`${clinicId}|${action}`).digest('base64url').slice(0, 32);
+export const clinicLink = (clinicId: string, action: ClinicAction) =>
+  `${siteUrl()}/ordinace/potvrzeni?c=${clinicId}&a=${action}&t=${sign(clinicId, action)}`;
+export function verifyClinicLink(clinicId: unknown, action: unknown, t: unknown): ClinicAction | null {
+  if (!isUuid(clinicId) || !CLINIC_ACTIONS.includes(action as ClinicAction) || typeof t !== 'string') return null;
+  const a = Buffer.from(sign(clinicId as string, action as string)), b = Buffer.from(t);
+  return a.length === b.length && timingSafeEqual(a, b) ? (action as ClinicAction) : null;
+}
+
 export function str(v: unknown, { min = 0, max = 2000, name = 'Pole' } = {}) {
   const s = String(v ?? '').trim();
   if (s.length < min) throw new HttpError(400, min <= 1 ? `${name} je povinné.` : `${name} je příliš krátké (alespoň ${min} znaků).`);
@@ -65,7 +78,7 @@ export const isUuid = (v: unknown) => typeof v === 'string' && /^[0-9a-f-]{36}$/
 
 export async function getClinic(id: unknown) {
   if (!isUuid(id)) throw new HttpError(400, 'Neznámá ordinace.');
-  const { data } = await db().from('clinics').select('id, slug, display_name, email, premium, city').eq('id', id).maybeSingle();
+  const { data } = await db().from('clinics').select('id, slug, display_name, email, premium, city, inquiry_optout').eq('id', id).maybeSingle();
   if (!data) throw new HttpError(404, 'Ordinaci jsme nenašli.');
   return data;
 }

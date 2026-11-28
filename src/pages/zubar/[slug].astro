@@ -74,7 +74,8 @@ const desc = `${c.display_name} – ${mainCat?.name.toLowerCase() ?? 'zubní ord
           <section class="avail" data-tone={c.accepts_new ?? 'unknown'} aria-labelledby="avail-h">
             <h2 id="avail-h" class="visually-hidden">Příjem pacientů a pojišťovny</h2>
             <div class="avail-top">
-              <StatusPill value={c.accepts_new} checkedAt={c.accepts_new_checked_at} long />
+              <StatusPill value={c.accepts_new} checkedAt={c.accepts_new_checked_at} byClinic={c.accepts_new_by_clinic} long />
+              {c.accepts_new_note && <p class="small muted" style="margin:6px 0 0">{c.accepts_new_note}</p>}
             </div>
             <div class="ins">
               <p class="small" style="margin-bottom:8px"><strong>Smluvní pojišťovny</strong></p>

@@ -30,6 +30,8 @@ export interface Clinic {
   insurers: string[];
   accepts_new: 'ano' | 'ne' | 'omezene' | null;
   accepts_new_checked_at: string | null;
+  accepts_new_by_clinic?: boolean;
+  accepts_new_note?: string | null;
   opening_hours: string;
   premium: boolean;
   hidden: boolean;

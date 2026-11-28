@@ -1,0 +1,162 @@
+---
+// Potvrzení stavu příjmu pacientů / odhlášení poptávek z odkazu v e-mailu ordinaci.
+// GET jen zobrazí potvrzení (odkazy v e-mailech otevírají i antivirové skenery), změna se provede až po kliknutí (POST).
+import Layout from '../../layouts/Layout.astro';
+import ApiForms from '../../components/ApiForms.astro';
+import { db, verifyClinicLink, clinicLink, sendMail, adminEmail, triggerRebuild, siteUrl, type ClinicAction } from '../../lib/server';
+export const prerender = false;
+
+const u = Astro.url;
+const action = verifyClinicLink(u.searchParams.get('c'), u.searchParams.get('a'), u.searchParams.get('t'));
+let clinic: any = null;
+if (action) {
+  const { data } = await db().from('clinics').select('id, slug, display_name, email, web, premium, accepts_new, inquiry_optout, city').eq('id', u.searchParams.get('c')).maybeSingle();
+  clinic = data;
+}
+const LABEL: Record<ClinicAction, string> = { ano: 'Ano, beru nové pacienty', omezene: 'Nové pacienty beru jen omezeně', ne: 'Nové pacienty teď neberu', odhlasit: 'Nechci dostávat poptávky z webu' };
+let done = false;
+if (clinic && Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const note = String(form.get('note') ?? '').trim().slice(0, 300);
+  if (action === 'odhlasit') {
+    await db().from('clinics').update({ inquiry_optout: true }).eq('id', clinic.id);
+  } else {
+    await db().from('clinics').update({
+      accepts_new: action, accepts_new_checked_at: new Date().toISOString().slice(0, 10),
+      accepts_new_by_clinic: true, accepts_new_note: note || null, inquiry_optout: false,
+    }).eq('id', clinic.id);
+    if (clinic.accepts_new !== action) await triggerRebuild();
+  }
+  if (adminEmail().length) await sendMail({
+    to: adminEmail(),
+    subject: `[ordinace] ${clinic.display_name}: ${LABEL[action!]}`,
+    text: `${clinic.display_name}, ${clinic.city}\nPotvrdila: ${LABEL[action!]}${note ? `\nPoznámka: ${note}` : ''}\nPředchozí stav: ${clinic.accepts_new ?? 'neověřeno'}\n\nProfil: ${siteUrl()}/zubar/${clinic.slug}\nWeb ordinace: ${clinic.web || '— nemá'}\nPrémium: ${clinic.premium ? 'ano' : 'ne'}`,
+  });
+  done = true;
+}
+const wantsPatients = action === 'ano' || action === 'omezene';
+const noWeb = clinic && !clinic.web;
+---
+<Layout title="Potvrzení údajů ordinace | zubnikliniky.cz" description="Potvrzení údajů ordinace na zubnikliniky.cz" noindex>
+  <section class="section" style="padding-top:28px">
+    <div class="wrap" style="max-width:760px">
+      {!clinic && (
+        <>
+          <h1>Odkaz nefunguje</h1>
+          <p>Odkaz je neplatný nebo neúplný. Zkuste ho prosím zkopírovat z e-mailu celý, nebo mi napište na <a href="mailto:leady@zubnikliniky.cz">leady@zubnikliniky.cz</a>.</p>
+        </>
+      )}
+
+      {clinic && !done && (
+        <div class="panel confirm">
+          <p class="eyebrow small">{clinic.display_name}, {clinic.city}</p>
+          <h1>{action === 'odhlasit' ? 'Odhlásit poptávky z webu?' : 'Potvrďte prosím stav'}</h1>
+          <form method="post">
+            {action === 'odhlasit' ? (
+              <p>Poptávky pacientů vám přestanu posílat e-mailem. Na profilu zůstane adresa a mapa, pacienti vás budou kontaktovat sami.</p>
+            ) : (
+              <>
+                <p class="big">{LABEL[action!]}</p>
+                {action !== 'ne' && <label class="small">Upřesnění pro pacienty (nepovinné)<input name="note" maxlength="300" placeholder={action === 'omezene' ? 'Např. jen děti, jen pojištěnci VZP, objednací doba 2 měsíce…' : 'Např. objednávky telefonicky po–pá 8–12'} /></label>}
+              </>
+            )}
+            <button class="btn" type="submit">{action === 'odhlasit' ? 'Ano, odhlásit' : 'Potvrdit'}</button>
+          </form>
+          {action !== 'odhlasit' && (
+            <p class="small muted">Jinak: {(['ano', 'omezene', 'ne'] as const).filter((x) => x !== action).map((x, i) => (
+              <>{i > 0 && ' · '}<a href={clinicLink(clinic.id, x)}>{LABEL[x]}</a></>
+            ))}</p>
+          )}
+        </div>
+      )}
+
+      {clinic && done && (
+        <>
+          <div class="panel confirm ok">
+            <p class="eyebrow small">{clinic.display_name}, {clinic.city}</p>
+            <h1>Děkuji, mám to.</h1>
+            {action === 'odhlasit'
+              ? <p>Poptávky vám už e-mailem posílat nebudu. Kdybyste je chtěli zase dostávat, stačí mi napsat.</p>
+              : <p>Na vašem <a href={`/zubar/${clinic.slug}`}>profilu</a> se do pár minut objeví „{LABEL[action!]}“ s dnešním datem a označením, že to potvrdila ordinace.</p>}
+          </div>
+
+          {action !== 'odhlasit' && (
+            <div class="offers">
+              <h2>{wantsPatients ? 'Chcete, aby se vám pacienti ozývali víc?' : 'Možná se vám bude hodit'}</h2>
+              <div class="cards">
+                {wantsPatients ? (
+                  <div class="card">
+                    <h3>Reklama na Facebooku, Instagramu a Googlu</h3>
+                    <p>Volné termíny zaplním cílenou reklamou ve vašem okolí. Soukromé klinice v Ostravě jsem tak za tři týdny přivedl přes 100 poptávek.</p>
+                    <a href="/pro-zubare/pripadova-studie" target="_blank">Případová studie →</a>
+                  </div>
+                ) : (
+                  <div class="card">
+                    <h3>Reklama na hygienu a samoplatecké výkony</h3>
+                    <p>I plná ordinace mívá volné termíny na dentální hygienu, bělení nebo estetiku. Ty umím zaplnit cílenou reklamou ve vašem okolí.</p>
+                    <a href="/pro-zubare/pripadova-studie" target="_blank">Případová studie →</a>
+                  </div>
+                )}
+                <div class="card">
+                  <h3>Prémiový profil</h3>
+                  <p>Telefon, e-mail a web přímo v profilu, fotky ordinace, popis a poptávky rovnou do vašeho e-mailu. Profil je pak v seznamech výš.</p>
+                  <a href="/pro-zubare#profily" target="_blank">Co prémium obsahuje →</a>
+                </div>
+                {noWeb && (
+                  <div class="card">
+                    <h3>Web pro vaši ordinaci</h3>
+                    <p>Vidím, že ordinace zatím nemá web. Udělám vám jednoduchý a rychlý web s ordinačními hodinami, pojišťovnami a objednáním – tak, aby vás pacienti našli i na Googlu.</p>
+                  </div>
+                )}
+              </div>
+
+              <form class="panel offer-form" data-api="/api/marketing" data-ok="Děkuji, ozvu se vám do dvou pracovních dnů.">
+                <h3>Pošlu vám nezávaznou nabídku</h3>
+                <input type="hidden" name="clinic_name" value={`${clinic.display_name}, ${clinic.city}`} />
+                <input type="hidden" name="source" value={`potvrzeni-${action}`} />
+                <fieldset data-hide-on-ok>
+                  <legend class="small">Co vás zajímá?</legend>
+                  <label class="chk"><input type="checkbox" name="interest" value="marketing" checked={wantsPatients} /> Reklama a noví pacienti</label>
+                  <label class="chk"><input type="checkbox" name="interest" value="premium" /> Prémiový profil</label>
+                  {noWeb && <label class="chk"><input type="checkbox" name="interest" value="web" checked /> Web pro ordinaci</label>}
+                </fieldset>
+                <div class="grid2" data-hide-on-ok>
+                  <label>Vaše jméno<input name="contact_name" required minlength="3" /></label>
+                  <label>E-mail<input name="email" type="email" required value={clinic.email ?? ''} /></label>
+                  <label>Telefon (nepovinné)<input name="phone" /></label>
+                </div>
+                <label data-hide-on-ok>Poznámka (nepovinné)<textarea name="message" rows="2"></textarea></label>
+                <button class="btn" type="submit" data-hide-on-ok>Chci nezávaznou nabídku</button>
+              </form>
+              <p class="small muted">Martin Mucha, zubnikliniky.cz · <a href="mailto:leady@zubnikliniky.cz">leady@zubnikliniky.cz</a></p>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  </section>
+  <ApiForms />
+</Layout>
+<style>
+  .confirm { padding: 26px 28px; }
+  .confirm h1 { font-size: 1.6rem; margin: 4px 0 14px; }
+  .confirm.ok { border-color: #b3e6e7; background: linear-gradient(135deg, #eefafa, #fff); }
+  .confirm .big { font-size: 1.2rem; font-weight: 650; margin: 0 0 14px; }
+  .confirm label { display: block; margin-bottom: 14px; }
+  .confirm input { width: 100%; margin-top: 4px; }
+  .eyebrow { text-transform: uppercase; letter-spacing: .06em; font-weight: 650; color: var(--accent-ink); margin: 0; }
+  .offers { margin-top: 34px; }
+  .offers h2 { font-size: 1.35rem; }
+  .cards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin: 14px 0 22px; }
+  .card { border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; background: #fff; }
+  .card h3 { font-size: 1.02rem; margin: 0 0 6px; }
+  .card p { font-size: .92rem; margin: 0 0 8px; }
+  .offer-form { padding: 20px 22px; }
+  .offer-form h3 { margin: 0 0 10px; }
+  .offer-form fieldset { border: 0; padding: 0; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+  .offer-form legend { margin-bottom: 6px; }
+  .chk { display: flex; gap: 6px; align-items: center; }
+  .grid2 { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .offer-form label { display: block; margin-bottom: 10px; }
+  .offer-form input:not([type=checkbox]), .offer-form textarea { width: 100%; margin-top: 4px; }
+</style>
