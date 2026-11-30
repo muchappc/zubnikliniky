@@ -1,0 +1,117 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import ApiForms from '../../components/ApiForms.astro';
+import Honeypot from '../../components/Honeypot.astro';
+import { SITE } from '../../lib/site';
+import { ZNP_INSURERS, ZNP_PRICE_CZK, ZNP_GUARANTEE, ZNP_PATH } from '../../lib/znp';
+
+const faq = [
+  { q: 'Proč bych za to měl platit, když můžu pojišťovně napsat sám?', a: 'Můžete a v článku Zubař vás nechce zaregistrovat? popisuji, jak na to. Služba je pro ty, kdo nechtějí hledat správný kontakt a formulovat žádost: připravím ji s odkazem na zákon a odešlu ji za vás, takže ji pojišťovna nemůže odbýt obecnou odpovědí.' },
+  { q: 'Co se stane po zaplacení?', a: 'Žádost odejde vaší pojišťovně hned po zaplacení a vy dostanete e-mailem potvrzení i s jejím textem. Pojišťovna se pak ozve přímo vám, obvykle během 2–4 týdnů, s kontaktem na ordinaci, která vás přijme.' },
+  { q: 'Co když mi pojišťovna zubaře nenajde?', a: ZNP_GUARANTEE + ' Stačí mi odpovědět na potvrzovací e-mail.' },
+  { q: 'Funguje to u všech pojišťoven?', a: 'Ano, u všech sedmi českých zdravotních pojišťoven: VZP, VoZP, ČPZP, OZP, ZPŠ, ZPMV a RBP. Každá má ze zákona povinnost zajistit svým pojištěncům dostupnou péči.' },
+  { q: 'Proč potřebujete datum narození a telefon?', a: 'Podle jména a data narození vás pojišťovna dohledá jako svého pojištěnce. Telefon a e-mail uvádím v žádosti, aby se vám mohla ozvat. Údaje použiji jen k vyřízení žádosti.' },
+  { q: 'Můžu žádost podat, i když jsem formálně registrovaný u zubaře, který končí?', a: 'Ano. Pokud vás dosavadní zubař nemůže dál ošetřovat (ukončil praxi, odstěhovali jste se), pojišťovna má povinnost zajistit vám nového. Napište to do poznámky a uvedu to v žádosti.' },
+];
+const ld = [
+  { '@context': 'https://schema.org', '@type': 'Service', name: 'Žádost o zubaře na zdravotní pojišťovnu', serviceType: 'Zprostředkování žádosti o zajištění zubní péče',
+    provider: { '@type': 'Person', name: 'Ing. Martin Mucha', url: SITE.url }, areaServed: { '@type': 'Country', name: 'Česká republika' },
+    url: new URL(ZNP_PATH, SITE.url).toString(),
+    offers: { '@type': 'Offer', price: String(ZNP_PRICE_CZK), priceCurrency: 'CZK', availability: 'https://schema.org/InStock' } },
+  { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+];
+const maxDate = new Date().toISOString().slice(0, 10);
+---
+<Layout title={`Zubař na pojišťovnu: žádost pojišťovně vyřídím za vás za ${ZNP_PRICE_CZK} Kč`} description={`Nemůžete sehnat zubaře, který bere nové pacienty? Připravím a odešlu žádost vaší zdravotní pojišťovně, aby vám zubaře zajistila. ${ZNP_PRICE_CZK} Kč, garance vrácení peněz.`} jsonLd={ld}>
+  <Breadcrumbs items={[{ name: 'Zubař na pojišťovnu' }]} />
+  <section class="section" style="padding-top:20px">
+    <div class="wrap znp-hero">
+      <div>
+        <p class="eyebrow">Placená služba · {ZNP_PRICE_CZK} Kč</p>
+        <h1>Nemůžete sehnat zubaře? Ať vám ho najde pojišťovna.</h1>
+        <p class="lead">Zdravotní pojišťovna má ze zákona povinnost zajistit vám zubaře. Připravím za vás oficiální žádost s odkazem na zákon a odešlu ji vaší pojišťovně. Ta se pak ozve přímo vám s kontaktem na ordinaci, která vás přijme.</p>
+        <ul class="ticks">
+          <li><strong>{ZNP_PRICE_CZK} Kč jednorázově</strong>, žádné další poplatky</li>
+          <li>Žádost odejde hned po zaplacení, kopii dostanete e-mailem</li>
+          <li><strong>Garance:</strong> když vám pojišťovna do 21 dnů nedá kontakt na zubaře, vrátím peníze</li>
+        </ul>
+        <a class="btn" href="#objednat">Vyplnit žádost</a>
+        <p class="small muted" style="margin-top:14px">Chcete to zkusit nejdřív zdarma? Podívejte se na <a href="/mesta">ordinace ve svém okolí, které berou nové pacienty</a>, nebo si přečtěte, <a href="/poradna/zubar-odmita-nove-pacienty">jak požádat pojišťovnu sami</a>.</p>
+      </div>
+      <ol class="panel steps">
+        <li><strong>Vyplníte formulář</strong><span>Jméno, datum narození, pojišťovna a kontakt. Zabere minutu.</span></li>
+        <li><strong>Odešlu žádost pojišťovně</strong><span>Správně formulovanou, s odkazem na § 46 zákona o veřejném zdravotním pojištění.</span></li>
+        <li><strong>Pojišťovna vám najde zubaře</strong><span>Ozve se vám s konkrétní ordinací, obvykle do 2–4 týdnů.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section" id="objednat">
+    <div class="wrap" style="max-width:720px">
+      <h2>Žádost o zubaře</h2>
+      <form class="panel" data-api="/api/znp/checkout">
+        <div class="field-row">
+          <div class="field"><label for="z-fn">Jméno</label><input id="z-fn" name="first_name" required minlength="2" maxlength="60" autocomplete="given-name" /></div>
+          <div class="field"><label for="z-ln">Příjmení</label><input id="z-ln" name="last_name" required minlength="2" maxlength="60" autocomplete="family-name" /></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label for="z-bd">Datum narození</label><input id="z-bd" name="birth_date" type="date" required min="1900-01-01" max={maxDate} autocomplete="bday" /></div>
+          <div class="field"><label for="z-ins">Zdravotní pojišťovna</label>
+            <select id="z-ins" name="insurer" required>
+              <option value="">Vyberte pojišťovnu</option>
+              {ZNP_INSURERS.map((i) => <option value={i.value}>{i.label}</option>)}
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label for="z-em">E-mail</label><input id="z-em" name="email" type="email" required autocomplete="email" /></div>
+          <div class="field"><label for="z-ph">Telefon</label><input id="z-ph" name="phone" type="tel" required minlength="9" autocomplete="tel" /></div>
+        </div>
+        <div class="field"><label for="z-city">Obec, kde bydlíte <span class="muted small">(pomůže pojišťovně hledat v okolí)</span></label><input id="z-city" name="city" maxlength="80" autocomplete="address-level2" /></div>
+        <Honeypot />
+        <label class="check"><input type="checkbox" name="terms" value="1" required /> <span>Souhlasím s <a href="/podminky#zubar-na-pojistovnu" target="_blank">podmínkami služby</a> a se zpracováním údajů pro odeslání žádosti (<a href="/soukromi#zubar-na-pojistovnu" target="_blank">ochrana údajů</a>). Beru na vědomí, že žádost odejde hned po zaplacení.</span></label>
+        <button class="btn" type="submit" style="margin-top:16px;width:100%">Zaplatit {ZNP_PRICE_CZK} Kč a odeslat žádost</button>
+        <p class="small muted" style="margin:10px 0 0">Platba kartou, Apple Pay nebo Google Pay přes zabezpečenou bránu Stripe.</p>
+      </form>
+      <p class="small muted" style="margin-top:12px">{ZNP_GUARANTEE}</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap prose" style="max-width:760px">
+      <h2>Proč to funguje</h2>
+      <p>Podle § 46 odst. 1 zákona č. 48/1997 Sb. je zdravotní pojišťovna povinna zajistit svým pojištěncům hrazené služby včetně jejich místní a časové dostupnosti. Jak daleko a jak rychle má být péče dostupná, stanoví nařízení vlády č. 307/2012 Sb. Když vás ordinace v okolí odmítají, je to problém pojišťovny, ne váš.</p>
+      <p>V praxi ale pojišťovny na obecné dotazy často odpovídají jen seznamem ordinací k obvolání. Žádost, kterou odesílám, proto konkrétně žádá o <strong>jméno a adresu ordinace, která vás přijme do péče</strong>, a o písemnou odpověď v termínu.</p>
+      <h2>Časté otázky</h2>
+      {faq.map((f) => (<details class="qa"><summary>{f.q}</summary><p>{f.a}</p></details>))}
+      <p class="small muted" style="margin-top:24px">Službu poskytuje Ing. Martin Mucha, IČO 03704629. Kontakt: <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>.</p>
+    </div>
+  </section>
+  <ApiForms />
+  <script>
+    if (new URLSearchParams(location.search).get('zruseno')) {
+      const f = document.querySelector('#objednat form');
+      const p = document.createElement('p'); p.className = 'form-msg'; p.dataset.kind = 'err';
+      p.textContent = 'Platba nebyla dokončena, žádost jsem zatím neodeslal. Můžete to zkusit znovu.';
+      f?.prepend(p);
+    }
+  </script>
+</Layout>
+<style>
+  .znp-hero { display: grid; gap: 28px; align-items: start; }
+  @media (min-width: 900px) { .znp-hero { grid-template-columns: 1.3fr 1fr; } }
+  .eyebrow { text-transform: uppercase; letter-spacing: .06em; font-weight: 650; font-size: .82rem; color: var(--accent-ink); margin: 0 0 6px; }
+  .ticks { list-style: none; padding: 0; margin: 18px 0 22px; }
+  .ticks li { padding-left: 26px; position: relative; margin-bottom: 8px; }
+  .ticks li::before { content: '✓'; position: absolute; left: 0; color: var(--accent-ink); font-weight: 700; }
+  .steps { list-style: none; counter-reset: s; margin: 0; }
+  .steps li { counter-increment: s; position: relative; padding: 0 0 18px 44px; }
+  .steps li:last-child { padding-bottom: 0; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--brand); color: #fff; display: grid; place-items: center; font-weight: 700; }
+  .steps strong { display: block; }
+  .steps span { color: var(--ink-2); font-size: .94rem; }
+  .qa { border-bottom: 1px solid var(--line); padding: 12px 0; }
+  .qa summary { cursor: pointer; font-weight: 600; }
+  .qa p { margin: 8px 0 0; }
+</style>

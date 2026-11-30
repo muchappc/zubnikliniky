@@ -96,7 +96,7 @@ export const POST = handler(async (b, { ip }) => {
   await sendMail({
     to: mail,
     subject: `Poptávka odeslána: ${c.display_name}`,
-    text: `Dobrý den,\n\nvaši poptávku pro ordinaci ${c.display_name} jsme přijali${sent ? ' a předali ji ordinaci' : ' a předáme ji ordinaci'}. Ordinace se vám ozve na telefon ${phone} nebo e-mail. O přijetí rozhoduje vždy ordinace.\n\nPokud spěcháte, zkuste ordinaci zavolat přímo – kontakt najdete na ${siteUrl()}/zubar/${c.slug}\n\nzubnikliniky.cz`,
+    text: `Dobrý den,\n\nvaši poptávku pro ordinaci ${c.display_name} jsme přijali${sent ? ' a předali ji ordinaci' : ' a předáme ji ordinaci'}. Ordinace se vám ozve na telefon ${phone} nebo e-mail. O přijetí rozhoduje vždy ordinace.\n\nPokud spěcháte, zkuste ordinaci zavolat přímo – kontakt najdete na ${siteUrl()}/zubar/${c.slug}\n\nKdyby vás ordinace nemohla přijmout: zdravotní pojišťovna má povinnost zajistit vám zubaře. Jak ji o to požádat: ${siteUrl()}/poradna/zubar-odmita-nove-pacienty\n\nzubnikliniky.cz`,
   });
   return json({ ok: true, message: sent ? 'Hotovo, poptávku jsme poslali ordinaci. Potvrzení najdete v e-mailu.' : 'Hotovo, poptávku jsme přijali a předáme ji ordinaci. Potvrzení najdete v e-mailu.' });
 });

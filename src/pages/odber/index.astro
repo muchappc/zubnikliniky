@@ -1,0 +1,46 @@
+---
+// Přihlášení k odběru pro členy FB skupiny (formulář Brevo s dvojitým potvrzením).
+import Page from '../../components/Page.astro';
+const SIB = 'https://7af70025.sibforms.com/serve/MUIFAC2xYC39bs3wyoEgzgUfnSFUcvGd8HpH_SmplUi6hLPJuSJzTFIW5_A_QWCy_fgoFgUYkKs2Q0kaCUWknzNptAAj3LJId8xHM476zR3O0TyzDTGdyakLvPusbj8lINWyUwd8A3DwDwFfZ4alOzrbwx1kSL4YqEYWj-rP9KXdw8BcMSGvyrV5R0WVch2nCyonjg5GZYaDQgKQwg==';
+---
+<Page title="Pomůžu vám najít zubaře" description="Nechte mi e-mail a pošlu vám, jak sehnat zubaře se smlouvou s vaší zdravotní pojišťovnou." noindex>
+  <div style="max-width:620px">
+    <h1>Pomůžu vám najít zubaře</h1>
+    <p class="lead">Jste ze skupiny „Hledám zubaře Ostrava a okolí“? Nechte mi e-mail a pošlu vám, jak sehnat zubaře se smlouvou s vaší zdravotní pojišťovnou.</p>
+    <h2 style="font-size:1.15rem">Co ode mě dostanete</h2>
+    <ul>
+      <li>postup a odkaz na službu, která vám zubaře zajistí přes pojišťovnu,</li>
+      <li>občas akční nabídky zubních klinik z Ostravy a okolí,</li>
+      <li>tipy k péči o zuby.</li>
+    </ul>
+    <form class="panel" id="odber" action={SIB} method="post" novalidate>
+      <label for="odber-email">Váš e-mail</label>
+      <input id="odber-email" name="EMAIL" type="email" inputmode="email" autocomplete="email" required placeholder="vas@email.cz" />
+      <input type="text" name="email_address_check" value="" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
+      <input type="hidden" name="locale" value="cs" />
+      <p class="form-msg" data-kind="err" hidden></p>
+      <button class="btn" type="submit" style="margin-top:14px;width:100%">Přihlásit se</button>
+      <p class="small muted" style="margin:10px 0 0">Posílám jen věci týkající se zubařů. Odhlásíte se jedním kliknutím v každém e-mailu.</p>
+    </form>
+    <div class="panel" style="margin-top:24px">
+      <strong>Kdo za tím stojí</strong>
+      <p style="margin:6px 0 0">Skupinu Hledám zubaře Ostrava a okolí spravuji od jejího založení, dnes má přes 34 000 členů. Vznikla, protože jsem sám sháněl zubaře. – Ing. Martin Mucha</p>
+    </div>
+  </div>
+  <script>
+    const f = document.getElementById('odber') as HTMLFormElement;
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = f.querySelector<HTMLElement>('.form-msg')!;
+      const em = (f.elements.namedItem('EMAIL') as HTMLInputElement).value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { msg.textContent = 'Zadejte prosím platnou e-mailovou adresu.'; msg.hidden = false; return; }
+      const btn = f.querySelector('button')!; btn.disabled = true; btn.textContent = 'Odesílám…';
+      try {
+        // Brevo neposílá CORS hlavičky – odpověď nejde přečíst, odeslání ale proběhne.
+        await fetch(f.action, { method: 'POST', mode: 'no-cors', body: new FormData(f) });
+        (window as any).zkTrack?.('sign_up', { method: 'brevo_odber' });
+        location.href = '/odber/potvrdte';
+      } catch { msg.textContent = 'Přihlášení se nepodařilo odeslat. Zkuste to prosím znovu.'; msg.hidden = false; btn.disabled = false; btn.textContent = 'Přihlásit se'; }
+    });
+  </script>
+</Page>

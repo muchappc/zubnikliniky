@@ -2,6 +2,7 @@
 import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import StatusPill from '../../components/StatusPill.astro';
+import ZnpCta from '../../components/ZnpCta.astro';
 import ClinicRow from '../../components/ClinicRow.astro';
 import ApiForms from '../../components/ApiForms.astro';
 import Honeypot from '../../components/Honeypot.astro';
@@ -77,6 +78,7 @@ const desc = `${c.display_name} – ${mainCat?.name.toLowerCase() ?? 'zubní ord
               <StatusPill value={c.accepts_new} checkedAt={c.accepts_new_checked_at} byClinic={c.accepts_new_by_clinic} long />
               {c.accepts_new_note && <p class="small muted" style="margin:6px 0 0">{c.accepts_new_note}</p>}
             </div>
+            {c.accepts_new === 'ne' && <ZnpCta variant="profile" />}
             <div class="ins">
               <p class="small" style="margin-bottom:8px"><strong>Smluvní pojišťovny</strong></p>
               {c.insurers.length > 0 ? (

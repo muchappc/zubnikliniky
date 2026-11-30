@@ -10,6 +10,8 @@ import { SITE } from '../lib/site';
     <li><strong>Recenze:</strong> jméno nebo přezdívka (zveřejněno), e-mail (nezveřejněn – slouží k ověření recenze a ke kontaktu, pokud by recenze byla sporná), text a hodnocení. Právní základ: oprávněný zájem na provozu ověřených recenzí. Uchováváme po dobu zveřejnění recenze a 3 roky poté.</li>
     <li><strong>Poptávka termínu:</strong> jméno, telefon, e-mail, pojišťovna a zpráva. Údaje předáme vybrané ordinaci, aby vás mohla objednat. Právní základ: váš souhlas. Uchováváme 12 měsíců.</li>
     <li><strong>Formulář pro ordinace a kontaktní formulář:</strong> jméno, e-mail, telefon a obsah zprávy. Právní základ: oprávněný zájem a jednání o smlouvě. Uchováváme po dobu vyřízení a 3 roky poté.</li>
+    <li id="zubar-na-pojistovnu"><strong>Služba Zubař na pojišťovnu:</strong> jméno, příjmení, datum narození, pojišťovna, obec, e-mail a telefon. Údaje zpracovává Ing. Martin Mucha, IČO 03704629, jako správce, předává je vaší zdravotní pojišťovně v žádosti o zajištění zubaře a platební údaje zpracovává platební brána Stripe. Právní základ: plnění smlouvy. Uchováváme 3 roky kvůli případné reklamaci a vrácení peněz, účetní údaje po dobu stanovenou zákonem.</li>
+    <li><strong>Odběr e-mailů (FB skupina Hledám zubaře):</strong> e-mail, který zadáte na stránce /odber. Správcem je Ing. Martin Mucha, rozesílku zajišťuje Brevo. Právní základ: váš souhlas, potvrzený odkazem v e-mailu. Odhlásit se můžete kdykoli odkazem v každém e-mailu.</li>
     <li><strong>Ochrana proti spamu:</strong> z IP adresy ukládáme pouze jednosměrný otisk (hash), ze kterého nelze adresu zpětně zjistit.</li>
   </ul>
   <h2>Údaje o lékařích a ordinacích</h2>
@@ -23,7 +25,7 @@ import { SITE } from '../lib/site';
     </>
   )}
   <h2>Zpracovatelé</h2>
-  <p>Hosting webu: Vercel Inc. Databáze: Supabase (servery v EU). Odesílání e-mailů: Resend. Platby předplatného: Stripe.{import.meta.env.PUBLIC_GA_ID && ' Měření návštěvnosti se souhlasem: Google Analytics.'} Se všemi máme uzavřené smlouvy o zpracování osobních údajů v rámci jejich obchodních podmínek.</p>
+  <p>Hosting webu: Vercel Inc. Databáze: Supabase (servery v EU). Odesílání e-mailů: Resend. Platby: Stripe. E-mailové rozesílky: Brevo.{import.meta.env.PUBLIC_GA_ID && ' Měření návštěvnosti se souhlasem: Google Analytics.'} Se všemi máme uzavřené smlouvy o zpracování osobních údajů v rámci jejich obchodních podmínek.</p>
   <h2>Vaše práva</h2>
   <p>Máte právo na přístup ke svým údajům, jejich opravu, výmaz, omezení zpracování, přenositelnost a vznést námitku. Souhlas můžete kdykoli odvolat. Stížnost můžete podat u Úřadu pro ochranu osobních údajů (uoou.gov.cz).</p>
 </Page>

@@ -4,6 +4,7 @@
 import type Stripe from 'stripe';
 import { db, sendMail, adminEmail, siteUrl, triggerRebuild } from '../../../lib/server';
 import { stripe, webhookSecret, periodEnd, isActiveStatus, PLANS, isPlan } from '../../../lib/stripe';
+import { processZnpSession } from '../../../lib/znp-server';
 export const prerender = false;
 
 const text = (s: string, status = 200) => new Response(s, { status });
@@ -55,6 +56,7 @@ export const POST = async ({ request }: { request: Request }) => {
     switch (event.type) {
       case 'checkout.session.completed': {
         const s = event.data.object as Stripe.Checkout.Session;
+        if (s.mode === 'payment' && s.metadata?.service === 'znp') { await processZnpSession(s); break; }
         if (s.mode !== 'subscription' || !s.subscription) break;
         const sub = await stripe().subscriptions.retrieve(typeof s.subscription === 'string' ? s.subscription : s.subscription.id);
         const ico = s.custom_fields?.find((f) => f.key === 'ico')?.numeric?.value ?? null;

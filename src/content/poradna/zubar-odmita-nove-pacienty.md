@@ -45,6 +45,10 @@ Ministerstvo zdravotnictví opakovaně zdůraznilo, že pojišťovna nemá poji�
 3. **Žádejte konkrétního lékaře.** Pokud vám pojišťovna pošle jen seznam smluvních ordinací, napište jí znovu, že jste je obvolali a nikdo vás nepřijal, a požádejte o zajištění konkrétního zubaře.
 4. **Pokud ani to nepomůže,** opakované odmítání ve vaší lokalitě nahlaste pojišťovně jako problém s dostupností péče. Pojišťovny tak zjišťují, kde jim zubaři chybí.
 
+## Nechcete se s tím zdržovat?
+
+Žádost pojišťovně vám můžu připravit a odeslat za vás – s odkazem na zákon a s požadavkem na konkrétní ordinaci. Je to placená služba za 199 Kč s garancí vrácení peněz, pokud vám pojišťovna do 21 dnů nedá kontakt na zubaře. Víc na stránce [Zubař na pojišťovnu](/zubar-na-pojistovnu).
+
 ## Programy, které pomáhají
 
 - **VZP PLUS** – zubaři zapojení do programu se zavázali, že nové pacienty bez zákonného důvodu neodmítnou, dokud nedosáhnou stanovené kapacity. Seznam je na [plus.vzp.cz](https://plus.vzp.cz).

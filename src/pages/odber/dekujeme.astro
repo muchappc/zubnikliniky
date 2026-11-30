@@ -1,0 +1,18 @@
+---
+import Page from '../../components/Page.astro';
+const FB = 'https://www.facebook.com/groups/hledamzubare/';
+---
+<Page title="Hotovo, děkuji!" description="Přihlášení je potvrzené." noindex>
+  <div style="max-width:620px">
+    <h1>Hotovo, děkuji!</h1>
+    <p class="lead">Přihlášení je potvrzené. Za chvíli vám přijde e-mail s postupem, jak sehnat zubaře se smlouvou s vaší pojišťovnou.</p>
+    <p><a class="btn" href={FB}>Zpět do skupiny Hledám zubaře Ostrava a okolí</a></p>
+    <p class="small muted" id="cd">Za <span>10</span> s vás přesměruji zpět do skupiny… <button type="button" class="linklike">Zůstat na stránce</button></p>
+    <p>Mezitím se můžete podívat na <a href="/zubar-na-pojistovnu">službu Zubař na pojišťovnu</a> nebo na <a href="/mesta">ordinace, které berou nové pacienty</a>.</p>
+  </div>
+  <script is:inline define:vars={{ FB }}>
+    var n = 10, el = document.querySelector('#cd span'), t = setInterval(function () { n--; el.textContent = n; if (n <= 0) { clearInterval(t); location.href = FB; } }, 1000);
+    document.querySelector('#cd button').addEventListener('click', function () { clearInterval(t); document.getElementById('cd').hidden = true; });
+  </script>
+</Page>
+<style>.linklike { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }</style>

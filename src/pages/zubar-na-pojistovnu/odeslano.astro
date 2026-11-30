@@ -1,0 +1,54 @@
+---
+// Děkovná stránka po platbě. Pro jistotu žádost zpracuje i tady (kdyby webhook dorazil později), jen jednou.
+import Page from '../../components/Page.astro';
+import { stripe } from '../../lib/stripe';
+import { processZnpSession } from '../../lib/znp-server';
+import { ZNP_PRICE_CZK } from '../../lib/znp';
+import { SITE } from '../../lib/site';
+export const prerender = false;
+
+const id = Astro.url.searchParams.get('session_id') ?? '';
+let state: 'ok' | 'unpaid' | 'error' = 'error';
+let firstName = '', insurer = '';
+if (/^cs_(live|test)_[A-Za-z0-9]+$/.test(id)) {
+  try {
+    const s = await stripe().checkout.sessions.retrieve(id);
+    if (s.metadata?.service === 'znp' && s.payment_status === 'paid') {
+      const r = await processZnpSession(s);
+      state = 'ok'; firstName = r.firstName ?? s.metadata.first_name ?? ''; insurer = r.insurer ?? s.metadata.insurer ?? '';
+    } else state = 'unpaid';
+  } catch (e) { console.error('[znp] děkovná stránka', e); state = 'error'; }
+}
+---
+<Page title="Žádost o zubaře je odeslaná" description="Potvrzení odeslání žádosti o zubaře zdravotní pojišťovně." crumb="Žádost odeslána" noindex>
+  {state === 'ok' && (
+    <>
+      <h1>Hotovo{firstName ? `, ${firstName}` : ''}. Žádost je odeslaná.</h1>
+      <p class="lead">Žádost o zajištění zubaře jsem odeslal {insurer ? `pojišťovně ${insurer}` : 'vaší pojišťovně'}. Potvrzení s textem žádosti máte v e-mailu.</p>
+      <h2>Co bude dál</h2>
+      <ol>
+        <li>Pojišťovna se vám ozve na e-mail nebo telefon, obvykle do 2–4 týdnů.</li>
+        <li>Až dostanete kontakt na ordinaci, zavolejte tam a domluvte si vstupní prohlídku.</li>
+        <li>Pokud se pojišťovna do 21 dnů neozve s kontaktem na zubaře, odpovězte na potvrzovací e-mail a vrátím vám {ZNP_PRICE_CZK} Kč.</li>
+      </ol>
+      <p>Mezitím se můžete podívat na <a href="/mesta">ordinace ve svém okolí, které berou nové pacienty</a>. Když vás bolí zub, poradí článek <a href="/poradna/zubni-pohotovost">Zubní pohotovost</a>.</p>
+      <script is:inline define:vars={{ id, price: ZNP_PRICE_CZK }}>
+        try { if (!sessionStorage.getItem('znp_p_' + id)) { sessionStorage.setItem('znp_p_' + id, '1');
+          window.zkTrack && window.zkTrack('purchase', { currency: 'CZK', value: price, transaction_id: id });
+          var i = new Image(); i.src = 'https://c.seznam.cz/conv?c-id=100060262&c-orderId=' + encodeURIComponent(id) + '&c-revenue=' + price + '&c-currency=CZK&c-consent=' + (localStorage.getItem('zk_consent') === 'granted' ? 1 : 0); } } catch (e) {}
+      </script>
+    </>
+  )}
+  {state === 'unpaid' && (
+    <>
+      <h1>Platba zatím neproběhla</h1>
+      <p>Žádost odešlu, jakmile platba projde. Pokud jste platbu zrušili, můžete to <a href="/zubar-na-pojistovnu#objednat">zkusit znovu</a>.</p>
+    </>
+  )}
+  {state === 'error' && (
+    <>
+      <h1>Platbu se nepodařilo ověřit</h1>
+      <p>Pokud vám z účtu odešly peníze, nemusíte nic dělat: žádost se zpracuje automaticky a potvrzení vám přijde e-mailem. Kdyby nepřišlo do hodiny, napište mi na <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>.</p>
+    </>
+  )}
+</Page>

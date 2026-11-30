@@ -1,6 +1,7 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
 import Breadcrumbs from '../../../components/Breadcrumbs.astro';
+import ZnpCta from '../../../components/ZnpCta.astro';
 import ClinicList from '../../../components/ClinicList.astro';
 import { getCities, getParts, type Place } from '../../../lib/data';
 import { CATEGORIES, locative, plural, KRAJ_BY_NAME } from '../../../lib/taxonomy.mjs';
@@ -36,6 +37,7 @@ const catLinks = CATEGORIES.map((c) => ({ ...c, n: city.clinics.filter((x) => x.
         </nav>
       )}
       <ClinicList clinics={city.clinics} parts={parts} />
+      <ZnpCta loc={loc} accepting={city.clinics.filter((c) => c.accepts_new === 'ano' || c.accepts_new === 'omezene').length} />
     </div>
   </section>
   <Faq name={city.name} loc={loc} list={city.clinics} kraj={city.kraj} href={`/hledat?mesto=${city.slug}`} />

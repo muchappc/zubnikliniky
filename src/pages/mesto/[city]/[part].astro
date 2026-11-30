@@ -1,6 +1,7 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
 import Breadcrumbs from '../../../components/Breadcrumbs.astro';
+import ZnpCta from '../../../components/ZnpCta.astro';
 import ClinicList from '../../../components/ClinicList.astro';
 import { getCities, getParts, type Place } from '../../../lib/data';
 import { locative, plural } from '../../../lib/taxonomy.mjs';
@@ -28,6 +29,7 @@ const loc = locative(part.name);
       <p class="lead">{summary(part.clinics, loc)}</p>
       <p class="small muted">Části města určujeme podle PSČ adresy ordinace, na hranicích obvodů se mohou lišit. Nenašli jste nic vhodného? Podívejte se na <a href={`/mesto/${city.slug}`}>všechny zubaře {locative(city.name)}</a>.</p>
       <ClinicList clinics={part.clinics} />
+      <ZnpCta loc={loc} accepting={part.clinics.filter((c) => c.accepts_new === 'ano' || c.accepts_new === 'omezene').length} />
       <h2 style="margin-top:40px">Další části města</h2>
       <ul class="places">{parts.filter((p) => p.slug !== part.slug).map((p) => <li><a href={`/mesto/${city.slug}/${p.slug}`}>{p.name}<span class="n">{p.count}</span></a></li>)}</ul>
     </div>

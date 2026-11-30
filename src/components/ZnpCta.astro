@@ -1,0 +1,27 @@
+---
+// Nabídka placené služby Zubař na pojišťovnu tam, kde pacient zubaře nesežene.
+import { ZNP_PRICE_CZK, ZNP_PATH } from '../lib/znp';
+interface Props { loc?: string; accepting?: number; variant?: 'list' | 'profile' }
+const { loc, accepting = 0, variant = 'list' } = Astro.props;
+const title = variant === 'profile'
+  ? 'Tahle ordinace nové pacienty nebere?'
+  : accepting === 0 ? `${loc ? `${loc[0].toUpperCase()}${loc.slice(1)} zatím` : 'Zatím'} žádná ordinace nepotvrdila volná místa` : 'Nikde vás nevzali?';
+---
+<aside class="znp-cta">
+  <div>
+    <strong>{title}</strong>
+    <p>Zdravotní pojišťovna má ze zákona povinnost zajistit vám zubaře. Žádost jí můžete poslat sami, nebo ji za vás připravím a odešlu.</p>
+  </div>
+  <div class="znp-cta-act">
+    <a class="btn" href={ZNP_PATH}>Žádost za {ZNP_PRICE_CZK} Kč</a>
+    <a class="small" href="/poradna/zubar-odmita-nove-pacienty">Jak na to sami (zdarma)</a>
+  </div>
+  <span class="znp-cta-tag">Placená služba</span>
+</aside>
+<style>
+  .znp-cta { position: relative; display: grid; gap: 14px; align-items: center; margin: 28px 0; padding: 18px 20px; border: 1px solid #bfe9ea; border-radius: 14px; background: linear-gradient(135deg, #eefafa, #fff); }
+  @media (min-width: 760px) { .znp-cta { grid-template-columns: 1fr auto; } }
+  .znp-cta p { margin: 4px 0 0; font-size: .94rem; color: var(--ink-2); }
+  .znp-cta-act { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+  .znp-cta-tag { position: absolute; top: -9px; right: 14px; font-size: .72rem; font-weight: 650; background: #fff; border: 1px solid #bfe9ea; border-radius: 999px; padding: 1px 8px; color: var(--accent-ink); }
+</style>

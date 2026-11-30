@@ -1,5 +1,527 @@
 {
   "crons": [
-    { "path": "/api/cron/nrpzs", "schedule": "23 4 5 * *" }
+    {
+      "path": "/api/cron/nrpzs",
+      "schedule": "23 4 5 * *"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/zubar-na-pojistovnu",
+      "permanent": true
+    },
+    {
+      "source": "/formular",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/zubar-na-pojistovnu",
+      "permanent": true
+    },
+    {
+      "source": "/odber",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/odber",
+      "permanent": true
+    },
+    {
+      "source": "/odber/dekujeme",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/odber/dekujeme",
+      "permanent": true
+    },
+    {
+      "source": "/odber/potvrdte",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/odber/potvrdte",
+      "permanent": true
+    },
+    {
+      "source": "/podminky",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/podminky",
+      "permanent": true
+    },
+    {
+      "source": "/soukromi",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/soukromi",
+      "permanent": true
+    },
+    {
+      "source": "/gdpr",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/soukromi",
+      "permanent": true
+    },
+    {
+      "source": "/tipy",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/poradna",
+      "permanent": true
+    },
+    {
+      "source": "/blog",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/poradna",
+      "permanent": true
+    },
+    {
+      "source": "/sitemap.xml",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/sitemap-index.xml",
+      "permanent": true
+    },
+    {
+      "source": "/llms.txt",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/llms.txt",
+      "permanent": true
+    },
+    {
+      "source": "/robots.txt",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/robots.txt",
+      "permanent": true
+    },
+    {
+      "source": "/blog/proc-nektere-ordinace-nemaji-smlouvy-s-pojistovnou",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/poradna/smluvni-vs-nesmluvni-zubar",
+      "permanent": true
+    },
+    {
+      "source": "/blog/smluvni-vs-nesmluvni-zubar",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/poradna/smluvni-vs-nesmluvni-zubar",
+      "permanent": true
+    },
+    {
+      "source": "/blog/zdravotni-pojistovny-a-zubar",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/poradna/zubar-podle-pojistovny",
+      "permanent": true
+    },
+    {
+      "source": "/blog/jak-najit-zubare-na-pojistovnu",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/poradna/jak-najit-zubare",
+      "permanent": true
+    },
+    {
+      "source": "/blog/5-tipu-jak-urychlit-hledani-zubare",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/poradna/jak-najit-zubare",
+      "permanent": true
+    },
+    {
+      "source": "/blog/prava-pacienta-u-zubare",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/poradna/prava-pacienta-u-zubare",
+      "permanent": true
+    },
+    {
+      "source": "/blog/kolik-stoji-zubar-na-pojistovnu",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/poradna/co-hradi-pojistovna-u-zubare",
+      "permanent": true
+    },
+    {
+      "source": "/blog/akutni-zubar-na-pojistovnu",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/poradna/zubni-pohotovost",
+      "permanent": true
+    },
+    {
+      "source": "/blog/zubar-na-pojistovnu-pro-deti-jak-ho-najit",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/poradna/zubar-pro-deti",
+      "permanent": true
+    },
+    {
+      "source": "/blog/zubar-na-pojistovnu-pro-seniory",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/poradna/jak-najit-zubare",
+      "permanent": true
+    },
+    {
+      "source": "/blog/zubar-na-pojistovnu-pro-tehotne",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/poradna/zubar-v-tehotenstvi",
+      "permanent": true
+    },
+    {
+      "source": "/blog/zubar-na-pojistovnu-bez-registrace",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/poradna/registrace-u-zubare",
+      "permanent": true
+    },
+    {
+      "source": "/blog/zubar-na-pojistovnu-vzp",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/poradna/zubar-podle-pojistovny",
+      "permanent": true
+    },
+    {
+      "source": "/blog/zubar-na-pojistovnu-cpzp",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/poradna/zubar-podle-pojistovny",
+      "permanent": true
+    },
+    {
+      "source": "/blog/zubar-na-pojistovnu-ozp",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/poradna/zubar-podle-pojistovny",
+      "permanent": true
+    },
+    {
+      "source": "/blog/zubar-na-pojistovnu-vozp",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/poradna/zubar-podle-pojistovny",
+      "permanent": true
+    },
+    {
+      "source": "/blog/zubar-na-pojistovnu-zpmv",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/poradna/zubar-podle-pojistovny",
+      "permanent": true
+    },
+    {
+      "source": "/blog/zubar-na-pojistovnu-rbp",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/poradna/zubar-podle-pojistovny",
+      "permanent": true
+    },
+    {
+      "source": "/blog/zubar-na-pojistovnu-zps",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/poradna/zubar-podle-pojistovny",
+      "permanent": true
+    },
+    {
+      "source": "/blog/zubar-na-pojistovnu-praha",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/mesto/praha",
+      "permanent": true
+    },
+    {
+      "source": "/blog/zubar-na-pojistovnu-brno",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/mesto/brno",
+      "permanent": true
+    },
+    {
+      "source": "/blog/zubar-na-pojistovnu-ostrava",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/mesto/ostrava",
+      "permanent": true
+    },
+    {
+      "source": "/blog/zubar-na-pojistovnu-plzen",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/mesto/plzen",
+      "permanent": true
+    },
+    {
+      "source": "/blog/zubar-na-pojistovnu-olomouc",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/mesto/olomouc",
+      "permanent": true
+    },
+    {
+      "source": "/blog/zubar-na-pojistovnu-liberec",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/mesto/liberec",
+      "permanent": true
+    },
+    {
+      "source": "/blog/zubar-na-pojistovnu-ceske-budejovice",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/mesto/ceske-budejovice",
+      "permanent": true
+    },
+    {
+      "source": "/blog/zubar-na-pojistovnu-hradec-kralove",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/mesto/hradec-kralove",
+      "permanent": true
+    },
+    {
+      "source": "/blog/zubar-na-pojistovnu-pardubice",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/mesto/pardubice",
+      "permanent": true
+    },
+    {
+      "source": "/blog/zubar-na-pojistovnu-zlin",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/mesto/zlin",
+      "permanent": true
+    },
+    {
+      "source": "/blog/zubar-na-pojistovnu-karlovy-vary",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/mesto/karlovy-vary",
+      "permanent": true
+    },
+    {
+      "source": "/blog/zubar-na-pojistovnu-jihlava",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/mesto/jihlava",
+      "permanent": true
+    },
+    {
+      "source": "/blog/zubar-na-pojistovnu-usti-nad-labem",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/mesto/usti-nad-labem",
+      "permanent": true
+    },
+    {
+      "source": "/blog/:slug*",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/poradna",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?zubarnapojistovnu\\.cz"
+        }
+      ],
+      "destination": "https://www.zubnikliniky.cz/zubar-na-pojistovnu",
+      "permanent": true
+    }
   ]
 }
