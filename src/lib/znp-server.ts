@@ -45,10 +45,12 @@ ${m.city ? `<tr><td style="padding:6px 12px;border:1px solid #ddd;background:#f7
 <p>S pozdravem<br><strong>${h(name)}</strong></p>
 </div>`;
   const insurerText = insurerHtml.replace(/<br>/g, '\n').replace(/<\/(p|tr)>/g, '\n').replace(/<\/td><td[^>]*>/g, ': ').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/\n{3,}/g, '\n\n').trim();
-  const target = ins?.email ?? admin[0];
+  // Testovací objednávka (příjmení obsahuje TEST): žádost jde správci, ne pojišťovně.
+  const isTest = /test/i.test(`${m.first_name} ${m.last_name}`);
+  const target = isTest ? admin[0] : (ins?.email ?? admin[0]);
   const sentInsurer = target ? await sendMail({
     to: target, replyTo: email,
-    subject: `Žádost o zajištění stomatologické péče – ${name}`,
+    subject: `${isTest ? '[TEST – pro ' + (ins?.email ?? '?') + '] ' : ''}Žádost o zajištění stomatologické péče – ${name}`,
     text: insurerText, html: insurerHtml,
   }) : false;
 
