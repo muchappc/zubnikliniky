@@ -18,7 +18,7 @@ const cfg = { url: import.meta.env.PUBLIC_SUPABASE_URL ?? '', key: import.meta.e
     <a class="logo" href="/"><b>zubni<span>kliniky</span>.cz</b></a>
     <nav id="tabs" hidden>
       <a href="#prehled">Přehled</a><a href="#ordinace">Ordinace</a><a href="#recenze">Recenze</a>
-      <a href="#poptavky">Poptávky</a><a href="#zadosti">Žádosti ordinací</a><a href="#hlaseni">Hlášení</a><a href="#statistiky">Statistiky</a>
+      <a href="#poptavky">Poptávky</a><a href="#pojistovna">Zubař na pojišťovnu</a><a href="#zadosti">Žádosti ordinací</a><a href="#hlaseni">Hlášení</a><a href="#statistiky">Statistiky</a>
     </nav>
     <div class="a-user" id="user"></div>
   </header>
@@ -125,9 +125,10 @@ const cfg = { url: import.meta.env.PUBLIC_SUPABASE_URL ?? '', key: import.meta.e
     async function viewPrehled() {
       const cl = await loadClinics();
       const count = async (t: string, f?: (q: any) => any) => { let q = sb.from(t).select('*', { count: 'exact', head: true }); if (f) q = f(q); return (await q).count ?? 0; };
-      const [rPend, rPub, inqNew, clNew, repOpen] = await Promise.all([
+      const [rPend, rPub, inqNew, clNew, repOpen, znpOpen] = await Promise.all([
         count('reviews', (q) => q.eq('status', 'pending')), count('reviews', (q) => q.eq('status', 'published')),
-        count('inquiries', (q) => q.eq('status', 'new')), count('claims', (q) => q.eq('status', 'new')), count('reports', (q) => q.eq('resolved', false)),
+        count('inquiries', (q) => q.is('handled_at', null).neq('status', 'spam')), count('claims', (q) => q.eq('status', 'new')), count('reports', (q) => q.eq('resolved', false)),
+        count('znp_requests', (q) => q.is('handled_at', null).neq('status', 'duplicate')),
       ]);
       const s = (n: number, l: string, h: string) => `<a class="stat" href="${h}"><b>${n}</b><span>${l}</span></a>`;
       const withStatus = cl.filter((c) => c.accepts_new).length;
@@ -142,7 +143,7 @@ const cfg = { url: import.meta.env.PUBLIC_SUPABASE_URL ?? '', key: import.meta.e
           ${s(cl.filter((c) => c.insurers?.length).length, 's vyplněnými pojišťovnami', '#ordinace')}
         </div>
         <div class="stats">
-          ${s(inqNew, 'poptávek k předání', '#poptavky')}
+          ${s(inqNew, 'nevyřízených poptávek', '#poptavky')}${s(znpOpen, 'nevyřízených žádostí pojišťovně', '#pojistovna')}
           ${s(clNew, 'nových žádostí ordinací', '#zadosti')}
           ${s(repOpen, 'nevyřízených hlášení', '#hlaseni')}
           ${s(rPend, 'recenzí čeká na potvrzení', '#recenze')}
@@ -367,6 +368,38 @@ const cfg = { url: import.meta.env.PUBLIC_SUPABASE_URL ?? '', key: import.meta.e
       });
       draw();
     }
+    // ---------- Odškrtávací seznam (poptávky, žádosti pojišťovně) ----------
+    async function viewChecklist(opts: { title: string; table: string; note?: string; head: string; cols: (r: any) => string; base?: (q: any) => any; extraPatch?: (r: any, done: boolean) => any }) {
+      await loadClinics();
+      app.innerHTML = `<h1 style="font-size:1.8rem">${opts.title}</h1>${opts.note ? `<p class="small muted">${opts.note}</p>` : ''}
+        <div class="bar"><select id="st"><option value="open">Nevyřízené</option><option value="done">Vyřízené</option><option value="">Vše</option></select><span class="muted small" id="cnt"></span></div><div id="list"></div>`;
+      let rows: any[] = [];
+      const draw = async () => {
+        const st = (document.getElementById('st') as HTMLSelectElement).value;
+        let q = sb.from(opts.table).select('*').order('created_at', { ascending: false }).limit(500);
+        if (opts.base) q = opts.base(q);
+        if (st === 'open') q = q.is('handled_at', null); else if (st === 'done') q = q.not('handled_at', 'is', null);
+        const { data, error } = await q;
+        if (error) return toast(error.message);
+        rows = data;
+        document.getElementById('cnt')!.textContent = `${data.length} ${st === 'open' ? 'nevyřízených' : st === 'done' ? 'vyřízených' : 'celkem'}`;
+        document.getElementById('list')!.innerHTML = data.length ? `<table><thead><tr><th style="width:70px">Vyřízeno</th>${opts.head}</tr></thead><tbody>${data.map((r) => `<tr style="${r.handled_at ? 'opacity:.55' : ''}">
+          <td><input type="checkbox" data-done="${r.id}" ${r.handled_at ? 'checked' : ''} style="width:22px;height:22px;cursor:pointer" aria-label="Vyřízeno" />${r.handled_at ? `<br><span class="small muted">${new Date(r.handled_at).toLocaleDateString('cs-CZ')}</span>` : ''}</td>${opts.cols(r)}</tr>`).join('')}</tbody></table>` : '<p class="muted">Nic tu není.</p>';
+      };
+      document.getElementById('st')!.addEventListener('change', draw);
+      document.getElementById('list')!.addEventListener('change', async (e) => {
+        const cb = e.target as HTMLInputElement;
+        if (!cb.dataset.done) return;
+        const r = rows.find((x) => x.id === cb.dataset.done);
+        const patch = { handled_at: cb.checked ? new Date().toISOString() : null, ...(opts.extraPatch?.(r, cb.checked) ?? {}) };
+        const { error } = await sb.from(opts.table).update(patch).eq('id', cb.dataset.done);
+        if (error) { cb.checked = !cb.checked; return toast('Chyba: ' + error.message); }
+        toast(cb.checked ? 'Označeno jako vyřízené' : 'Vráceno mezi nevyřízené');
+        setTimeout(draw, 400);
+      });
+      draw();
+    }
+
     const clinicCell = (id: string | null, fallback = '') => id ? `<a href="#ordinace/${id}">${esc(clinicName(id))}</a>` : esc(fallback || '—');
 
     // ---------- Statistiky ----------
@@ -407,10 +440,23 @@ const cfg = { url: import.meta.env.PUBLIC_SUPABASE_URL ?? '', key: import.meta.e
         if (page === 'ordinace' && arg) return await viewOrdinaceEdit(arg);
         if (page === 'ordinace') return await viewOrdinace();
         if (page === 'recenze') return await viewRecenze();
-        if (page === 'poptavky') return await viewList({
-          title: 'Poptávky termínů', table: 'inquiries', statuses: [['new', 'K předání'], ['forwarded', 'Předáno'], ['done', 'Vyřízeno'], ['spam', 'Spam']],
+        if (page === 'poptavky') return await viewChecklist({
+          title: 'Poptávky termínů', table: 'inquiries',
+          note: 'Poptávky pacientů z profilů ordinací. Zaškrtnutím označíte poptávku jako vyřízenou.',
           head: '<th>Kdy</th><th>Ordinace</th><th>Pacient</th><th>Zpráva</th>',
-          cols: (r) => `<td class="small">${fmt(r.created_at)}</td><td>${clinicCell(r.clinic_id)}${r.forwarded_to ? `<br><span class="small muted">→ ${esc(r.forwarded_to)}</span>` : ''}</td><td><b>${esc(r.name)}</b><br><a href="tel:${esc(r.phone)}">${esc(r.phone)}</a><br><a href="mailto:${esc(r.email)}">${esc(r.email)}</a><br><span class="small muted">pojišťovna ${esc(r.insurer || '—')} · ${esc(r.patient_type)}</span></td><td class="rv-text small">${esc(r.message)}</td>`,
+          extraPatch: (r, done) => ({ status: done ? 'done' : (r.forwarded_to ? 'forwarded' : 'new') }),
+          cols: (r) => `<td class="small">${fmt(r.created_at)}</td><td>${clinicCell(r.clinic_id)}${r.forwarded_to ? `<br><span class="small muted">→ ${esc(r.forwarded_to)}</span>` : '<br><span class="pill warn">nepředáno ordinaci</span>'}</td><td><b>${esc(r.name)}</b><br><a href="tel:${esc(r.phone)}">${esc(r.phone)}</a><br><a href="mailto:${esc(r.email)}">${esc(r.email)}</a><br><span class="small muted">pojišťovna ${esc(r.insurer || '—')} · ${esc(r.patient_type)}</span></td><td class="rv-text small">${esc(r.message)}</td>`,
+        });
+        if (page === 'pojistovna') return await viewChecklist({
+          title: 'Zubař na pojišťovnu – zaplacené žádosti', table: 'znp_requests',
+          note: 'Vyřízeno = klient má zubaře, nebo jsou vrácené peníze (garance 21 dní).',
+          base: (q) => q.neq('status', 'duplicate'),
+          head: '<th>Zaplaceno</th><th>Klient</th><th>Pojišťovna</th><th>Odesláno</th>',
+          cols: (r) => {
+            const days = Math.floor((Date.now() - new Date(r.created_at).getTime()) / 864e5);
+            const due = !r.handled_at && days >= 21 ? ' <span class="pill bad">po 21 dnech</span>' : !r.handled_at ? ` <span class="pill">${days}. den</span>` : '';
+            return `<td class="small">${fmt(r.created_at)}${due}<br>${r.amount_paid ? (r.amount_paid / 100).toLocaleString('cs-CZ') + ' Kč' : ''}</td><td><b>${esc(r.first_name)} ${esc(r.last_name)}</b>${r.city ? `<br><span class="small muted">${esc(r.city)}</span>` : ''}<br><a href="tel:${esc(r.phone)}">${esc(r.phone)}</a><br><a href="mailto:${esc(r.email)}">${esc(r.email)}</a></td><td class="small">${esc(r.insurance_company)}${r.insurer_email ? `<br><span class="muted">${esc(r.insurer_email)}</span>` : ''}</td><td class="small">${r.emails_sent_at ? fmt(r.emails_sent_at) : '<span class="pill warn">odeslat ručně</span>'}</td>`;
+          },
         });
         if (page === 'zadosti') return await viewList({
           title: 'Žádosti ordinací', table: 'claims', statuses: [['new', 'Nová'], ['contacted', 'Kontaktováno'], ['won', 'Vyřízeno / zaplaceno'], ['lost', 'Nezájem']],
