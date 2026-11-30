@@ -19,7 +19,7 @@ const routes = rules.map((r) => {
     src: re,
     has: r.has,
     headers: { Location: r.destination },
-    status: r.permanent ? 308 : 307,
+    status: r.permanent ? 301 : 302, // Google (změna adresy v GSC) vyžaduje 301
   };
 });
 cfg.routes = [...routes, ...cfg.routes.filter((x) => !(x.has && x.has.some((h) => h.type === 'host' && /zubarnapojistovnu/.test(h.value))))];
