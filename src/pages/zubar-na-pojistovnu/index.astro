@@ -7,7 +7,7 @@ import { SITE } from '../../lib/site';
 import { ZNP_INSURERS, ZNP_PRICE_CZK, ZNP_GUARANTEE, ZNP_PATH } from '../../lib/znp';
 
 const faq = [
-  { q: 'Proč bych za to měl platit, když můžu pojišťovně napsat sám?', a: 'Můžete a v článku Zubař vás nechce zaregistrovat? popisuji, jak na to. Služba je pro ty, kdo nechtějí hledat správný kontakt a formulovat žádost: připravím ji s odkazem na zákon a odešlu ji za vás, takže ji pojišťovna nemůže odbýt obecnou odpovědí.' },
+  { q: 'Proč bych za to měl platit, když můžu pojišťovně napsat sám?', a: 'Můžete. Služba je pro ty, kdo nechtějí hledat správný kontakt a vymýšlet, co a jak napsat. Žádost připravím a odešlu za vás, vy jen vyplníte formulář.' },
   { q: 'Co se stane po zaplacení?', a: 'Žádost odejde vaší pojišťovně hned po zaplacení a vy dostanete e-mailem potvrzení i s jejím textem. Pojišťovna se pak ozve přímo vám, obvykle během 2–4 týdnů, s kontaktem na ordinaci, která vás přijme.' },
   { q: 'Co když mi pojišťovna zubaře nenajde?', a: ZNP_GUARANTEE + ' Stačí mi odpovědět na potvrzovací e-mail.' },
   { q: 'Funguje to u všech pojišťoven?', a: 'Ano, u všech sedmi českých zdravotních pojišťoven: VZP, VoZP, ČPZP, OZP, ZPŠ, ZPMV a RBP. Každá má ze zákona povinnost zajistit svým pojištěncům dostupnou péči.' },
@@ -30,18 +30,18 @@ const maxDate = new Date().toISOString().slice(0, 10);
       <div>
         <p class="eyebrow">Placená služba · {ZNP_PRICE_CZK} Kč</p>
         <h1>Nemůžete sehnat zubaře? Ať vám ho najde pojišťovna.</h1>
-        <p class="lead">Zdravotní pojišťovna má ze zákona povinnost zajistit vám zubaře. Připravím za vás oficiální žádost s odkazem na zákon a odešlu ji vaší pojišťovně. Ta se pak ozve přímo vám s kontaktem na ordinaci, která vás přijme.</p>
+        <p class="lead">Zdravotní pojišťovna má ze zákona povinnost zajistit vám zubaře. Připravím za vás žádost a odešlu ji vaší pojišťovně. Ta se pak ozve přímo vám s kontaktem na ordinaci, která vás přijme.</p>
         <ul class="ticks">
           <li><strong>{ZNP_PRICE_CZK} Kč jednorázově</strong>, žádné další poplatky</li>
           <li>Žádost odejde hned po zaplacení, kopii dostanete e-mailem</li>
           <li><strong>Garance:</strong> když vám pojišťovna do 21 dnů nedá kontakt na zubaře, vrátím peníze</li>
         </ul>
         <a class="btn" href="#objednat">Vyplnit žádost</a>
-        <p class="small muted" style="margin-top:14px">Chcete to zkusit nejdřív zdarma? Podívejte se na <a href="/mesta">ordinace ve svém okolí, které berou nové pacienty</a>, nebo si přečtěte, <a href="/poradna/zubar-odmita-nove-pacienty">jak požádat pojišťovnu sami</a>.</p>
+        <p class="small muted" style="margin-top:14px">Chcete to zkusit nejdřív zdarma? Podívejte se na <a href="/mesta">ordinace ve svém okolí, které berou nové pacienty</a>.</p>
       </div>
       <ol class="panel steps">
         <li><strong>Vyplníte formulář</strong><span>Jméno, datum narození, pojišťovna a kontakt. Zabere minutu.</span></li>
-        <li><strong>Odešlu žádost pojišťovně</strong><span>Správně formulovanou, s odkazem na § 46 zákona o veřejném zdravotním pojištění.</span></li>
+        <li><strong>Odešlu žádost pojišťovně</strong><span>Správně formulovanou, se všemi náležitostmi.</span></li>
         <li><strong>Pojišťovna vám najde zubaře</strong><span>Ozve se vám s konkrétní ordinací, obvykle do 2–4 týdnů.</span></li>
       </ol>
     </div>
@@ -80,9 +80,6 @@ const maxDate = new Date().toISOString().slice(0, 10);
 
   <section class="section">
     <div class="wrap prose" style="max-width:760px">
-      <h2>Proč to funguje</h2>
-      <p>Podle § 46 odst. 1 zákona č. 48/1997 Sb. je zdravotní pojišťovna povinna zajistit svým pojištěncům hrazené služby včetně jejich místní a časové dostupnosti. Jak daleko a jak rychle má být péče dostupná, stanoví nařízení vlády č. 307/2012 Sb. Když vás ordinace v okolí odmítají, je to problém pojišťovny, ne váš.</p>
-      <p>V praxi ale pojišťovny na obecné dotazy často odpovídají jen seznamem ordinací k obvolání. Žádost, kterou odesílám, proto konkrétně žádá o <strong>jméno a adresu ordinace, která vás přijme do péče</strong>, a o písemnou odpověď v termínu.</p>
       <h2>Časté otázky</h2>
       {faq.map((f) => (<details class="qa"><summary>{f.q}</summary><p>{f.a}</p></details>))}
       <p class="small muted" style="margin-top:24px">Službu poskytuje Ing. Martin Mucha, IČO 03704629. Kontakt: <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>.</p>
