@@ -44,7 +44,7 @@ Máte právo **zvolit si poskytovatele** (§ 28 odst. 3). Plnou úhradu ale dost
 
 ## 5. Odmítnout vás smí jen ze zákonných důvodů
 
-Zubař může nového pacienta odmítnout jen z důvodů uvedených v **§ 48** – nejčastěji kvůli naplněné kapacitě. **Na požádání vám musí dát důvod odmítnutí písemně.** Neodkladnou péči vám musí poskytnout vždy. Co dělat, když vás odmítají všude, popisuje článek [Zubař vás nechce zaregistrovat?](/poradna/zubar-odmita-nove-pacienty)
+Zubař může nového pacienta odmítnout jen z důvodů uvedených v **§ 48** – nejčastěji kvůli naplněné kapacitě. Neodkladnou péči vám musí poskytnout vždy. Co dělat, když vás odmítají všude, popisuje článek [Zubař vás nechce zaregistrovat?](/poradna/zubar-odmita-nove-pacienty)
 
 ## 6. Do dokumentace můžete nahlížet a vzít si kopii
 

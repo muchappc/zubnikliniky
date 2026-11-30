@@ -52,5 +52,5 @@ O konkrétním ošetření vždy rozhoduje zubař, případně ve spolupráci s 
 V těhotenství je dobré to neodkládat:
 
 1. Projděte [ordinace ve svém okolí, které berou nové pacienty](/mesta) – a při telefonu zmiňte, že jste těhotná.
-2. Obraťte se na **svou zdravotní pojišťovnu**, která vám zubaře musí zajistit. Postup je v článku [Zubař vás nechce zaregistrovat?](/poradna/zubar-odmita-nove-pacienty) Žádost za vás můžu i [připravit a odeslat](/zubar-na-pojistovnu).
+2. Obraťte se na **svou zdravotní pojišťovnu**, která vám zubaře musí zajistit. Žádost za vás můžu [připravit a odeslat](/zubar-na-pojistovnu).
 3. Při akutní bolesti vás musí ošetřit každý zubař, mimo ordinační hodiny [zubní pohotovost](/poradna/zubni-pohotovost).

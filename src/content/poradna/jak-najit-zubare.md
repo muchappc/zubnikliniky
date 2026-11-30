@@ -10,9 +10,9 @@ faq:
   - q: "Kde zjistím, který zubař bere nové pacienty?"
     a: "Na zubnikliniky.cz je u každé ordinace uvedeno, jestli podle posledních informací bere nové pacienty, a kdy byl údaj ověřen. Další zdroje jsou infolinka vaší zdravotní pojišťovny, vyhledávač České stomatologické komory na dent.cz a místní facebookové skupiny Hledám zubaře."
   - q: "Musí mě zubař přijmout?"
-    a: "Zubař může nového pacienta odmítnout jen z důvodů, které stanoví zákon o zdravotních službách – typicky když by přijetím překročil svou kapacitu. Na požádání vám musí důvod odmítnutí dát písemně."
+    a: "Zubař může nového pacienta odmítnout jen z důvodů, které stanoví zákon o zdravotních službách – typicky když by přijetím překročil svou kapacitu. Neodkladnou péči vám ale musí poskytnout vždy."
   - q: "Co když nikde v okolí nemají volno?"
-    a: "Obraťte se na svou zdravotní pojišťovnu. Ze zákona musí svým pojištěncům zajistit dostupnou zdravotní péči, a to i zubaře."
+    a: "Zubaře vám musí zajistit vaše zdravotní pojišťovna. Žádost jí za vás můžu připravit a odeslat – víc na stránce Zubař na pojišťovnu."
 sources:
   - title: "VZP – Může mi VZP pomoci s hledáním zubaře?"
     url: "https://www.vzp.cz/o-nas/nejcasteji-resite/otazka/muze-mi-vzp-pomoci-s-hledanim-zubare"
@@ -54,11 +54,9 @@ Ke vstupní prohlídce si vezměte:
 
 Při registraci se podepisuje **registrační list** – jedno vyhotovení dostanete vy. Víc v článku [Registrace u zubaře: jak funguje a co podepisujete](/poradna/registrace-u-zubare).
 
-## 4. Když nikde nemají místo, obraťte se na pojišťovnu
+## 4. Když nikde nemají místo, je to úkol pro pojišťovnu
 
-Zdravotní pojišťovna má ze zákona povinnost zajistit svým pojištěncům dostupnou péči – včetně zubaře. Zavolejte na její infolinku (VZP: 952 222 222) nebo napište e-mail a řekněte, že ve svém okolí nemůžete najít zubaře, který by vás zaregistroval. Mějte po ruce rodné číslo a adresu.
-
-Podrobný postup, co dělat, když vás zubaři odmítají, najdete v článku [Zubař vás nechce zaregistrovat? Pojišťovna vám ho musí zajistit](/poradna/zubar-odmita-nove-pacienty).
+Zdravotní pojišťovna má ze zákona povinnost zajistit svým pojištěncům dostupnou péči – včetně zubaře. Pokud to nechcete řešit sami, žádost vaší pojišťovně za vás [připravím a odešlu](/zubar-na-pojistovnu). Víc o tom, proč vás zubaři odmítají a jaké máte možnosti, je v článku [Zubař vás nechce zaregistrovat?](/poradna/zubar-odmita-nove-pacienty)
 
 ## 5. Mezitím nepodceňujte akutní potíže
 

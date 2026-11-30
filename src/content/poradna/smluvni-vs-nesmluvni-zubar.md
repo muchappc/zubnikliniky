@@ -14,8 +14,6 @@ faq:
   - q: "Jak zjistím, s jakými pojišťovnami má zubař smlouvu?"
     a: "Zeptejte se v ordinaci, podívejte se na profil ordinace na zubnikliniky.cz, kde jsou smluvní pojišťovny uvedené, pokud je známe, nebo si ji vyhledejte v seznamu smluvních zařízení na webu své pojišťovny."
 sources:
-  - title: "Zákon č. 48/1997 Sb., § 46 – síť poskytovatelů a výběrová řízení"
-    url: "https://www.zakonyprolidi.cz/cs/1997-48"
   - title: "VZP – Úhrada zubních výplní a endodoncie"
     url: "https://www.vzp.cz/o-nas/tiskove-centrum/otazky-tydne/uhrada-zubnich-vyplni-a-endodoncie"
   - title: "OZP – Časté dotazy: stomatologie"
@@ -46,7 +44,7 @@ Nesmluvní ordinace mívají kratší objednací lhůty, delší čas na pacient
 
 - **Úhrady od pojišťoven** za řadu výkonů nepokryjí náklady ordinace, zvlášť u časově náročné péče. Část zubařů proto pracuje jen za přímé platby.
 - **Administrativa** spojená s vykazováním péče pojišťovnám zabere čas, který chtějí věnovat pacientům.
-- **Nová smlouva není automatická.** Před uzavřením smlouvy s novým poskytovatelem se podle § 46 zákona o veřejném zdravotním pojištění zpravidla koná výběrové řízení a pojišťovna smlouvu uzavřít nemusí. Nové ordinace proto často začínají jako nesmluvní.
+- **Nová smlouva není automatická.** Před uzavřením smlouvy s novým poskytovatelem se zpravidla koná výběrové řízení a pojišťovna smlouvu uzavřít nemusí. Nové ordinace proto často začínají jako nesmluvní.
 
 ## Jak poznat, jaký zubař to je
 
@@ -56,4 +54,4 @@ Nesmluvní ordinace mívají kratší objednací lhůty, delší čas na pacient
 
 ## Když smluvního zubaře nemůžete sehnat
 
-Zajistit vám smluvního zubaře je povinnost vaší pojišťovny. Postup najdete v článku [Zubař vás nechce zaregistrovat? Pojišťovna vám ho musí zajistit](/poradna/zubar-odmita-nove-pacienty). Pokud nechcete žádost psát sami, můžu ji za vás [připravit a odeslat](/zubar-na-pojistovnu).
+Zajistit vám smluvního zubaře je povinnost vaší pojišťovny. Žádost jí za vás můžu [připravit a odeslat](/zubar-na-pojistovnu). Víc v článku [Zubař vás nechce zaregistrovat?](/poradna/zubar-odmita-nove-pacienty)

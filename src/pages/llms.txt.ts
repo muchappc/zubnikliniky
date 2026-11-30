@@ -20,7 +20,7 @@ Provozovatel: ${SITE.operatorDetails}. Kontakt: ${SITE.contactEmail}.
 - Strojově čitelný seznam všech ordinací: ${u}/index.json
 
 ## Služba Zubař na pojišťovnu
-- [Zubař na pojišťovnu](${u}/zubar-na-pojistovnu): Placená služba (199 Kč): připravím a odešlu žádost zdravotní pojišťovně, aby pacientovi zajistila zubaře podle § 46 zákona č. 48/1997 Sb. Garance vrácení peněz, pokud pojišťovna do 21 dnů nedá kontakt na zubaře. Dříve zubarnapojistovnu.cz.
+- [Zubař na pojišťovnu](${u}/zubar-na-pojistovnu): Placená služba (199 Kč): připravím a odešlu žádost zdravotní pojišťovně, aby pacientovi zajistila zubaře. Garance vrácení peněz, pokud pojišťovna do 21 dnů nedá kontakt na zubaře. Dříve zubarnapojistovnu.cz.
 
 ## Poradna pro pacienty
 ${posts.map((p) => `- [${p.data.h1}](${u}/poradna/${p.id}): ${p.data.description}`).join('\n')}

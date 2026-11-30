@@ -49,7 +49,7 @@ Ortodoncie (rovnátka) je hrazená jen částečně a podle stupně vady. Podrob
 1. **Zeptejte se svého zubaře**, jestli dítě zaregistruje.
 2. **Projděte ordinace v okolí** na [zubnikliniky.cz](/mesta) – u ordinací vidíte, jestli podle posledních informací berou nové pacienty.
 3. **Zeptejte se pediatra** – praktičtí lékaři pro děti často vědí, kdo v okolí děti bere.
-4. **Obraťte se na pojišťovnu dítěte.** Povinnost zajistit zubaře má i pro děti. Postup je v článku [Zubař vás nechce zaregistrovat?](/poradna/zubar-odmita-nove-pacienty), žádost za vás můžu i [připravit a odeslat](/zubar-na-pojistovnu).
+4. **Obraťte se na pojišťovnu dítěte.** Povinnost zajistit zubaře má i pro děti. Žádost za vás můžu [připravit a odeslat](/zubar-na-pojistovnu).
 
 ## Jak to dítěti usnadnit
 
