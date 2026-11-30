@@ -1,0 +1,65 @@
+---
+// Jednoduchá listovací galerie pro odkazy s [data-lightbox] uvnitř .gallery.
+// Bez JS zůstává původní chování (fotka v novém tabu).
+---
+<dialog class="lb" aria-label="Fotografie">
+  <button class="lb-close" type="button" aria-label="Zavřít">&times;</button>
+  <button class="lb-prev" type="button" aria-label="Předchozí fotka">&#8249;</button>
+  <figure>
+    <img alt="" />
+    <figcaption class="lb-count"></figcaption>
+  </figure>
+  <button class="lb-next" type="button" aria-label="Další fotka">&#8250;</button>
+</dialog>
+
+<style>
+  .lb { padding: 0; border: 0; background: transparent; max-width: 100vw; max-height: 100vh; width: 100vw; height: 100vh; }
+  .lb::backdrop { background: rgba(10, 14, 20, .92); }
+  .lb[open] { display: flex; align-items: center; justify-content: center; }
+  .lb figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: .6rem; }
+  .lb img { max-width: 92vw; max-height: 84vh; object-fit: contain; border-radius: 6px; user-select: none; }
+  .lb-count { color: #cfd6df; font-size: .9rem; }
+  .lb button { position: fixed; border: 0; background: rgba(255,255,255,.12); color: #fff; cursor: pointer; border-radius: 999px; width: 48px; height: 48px; font-size: 2rem; line-height: 1; display: grid; place-items: center; }
+  .lb button:hover, .lb button:focus-visible { background: rgba(255,255,255,.25); }
+  .lb-close { top: 16px; right: 16px; }
+  .lb-prev { left: 16px; top: 50%; transform: translateY(-50%); }
+  .lb-next { right: 16px; top: 50%; transform: translateY(-50%); }
+  .lb.single .lb-prev, .lb.single .lb-next { display: none; }
+  @media (max-width: 600px) { .lb button { width: 40px; height: 40px; font-size: 1.6rem; } .lb-prev { left: 6px; } .lb-next { right: 6px; } }
+</style>
+
+<script>
+  const dlg = document.querySelector<HTMLDialogElement>('dialog.lb');
+  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[data-lightbox]'));
+  if (dlg && links.length && typeof dlg.showModal === 'function') {
+    const img = dlg.querySelector('img')!;
+    const count = dlg.querySelector('.lb-count')!;
+    let i = 0;
+    const show = (n: number) => {
+      i = (n + links.length) % links.length;
+      img.src = links[i].href;
+      img.alt = links[i].querySelector('img')?.alt ?? '';
+      count.textContent = links.length > 1 ? `${i + 1} / ${links.length}` : '';
+    };
+    dlg.classList.toggle('single', links.length < 2);
+    links.forEach((a, n) => a.addEventListener('click', (e) => {
+      e.preventDefault(); show(n); dlg.showModal();
+    }));
+    dlg.querySelector('.lb-close')!.addEventListener('click', () => dlg.close());
+    dlg.querySelector('.lb-prev')!.addEventListener('click', () => show(i - 1));
+    dlg.querySelector('.lb-next')!.addEventListener('click', () => show(i + 1));
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') show(i - 1);
+      if (e.key === 'ArrowRight') show(i + 1);
+    });
+    let x0: number | null = null;
+    dlg.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+    dlg.addEventListener('touchend', (e) => {
+      if (x0 === null) return;
+      const dx = e.changedTouches[0].clientX - x0; x0 = null;
+      if (Math.abs(dx) > 40) show(dx < 0 ? i + 1 : i - 1);
+    });
+    dlg.addEventListener('close', () => { img.removeAttribute('src'); });
+  }
+</script>

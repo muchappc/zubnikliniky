@@ -1,4 +1,5 @@
 ---
+import Lightbox from '../../components/Lightbox.astro';
 import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import StatusPill from '../../components/StatusPill.astro';
@@ -126,9 +127,10 @@ const desc = `${c.display_name} – ${mainCat?.name.toLowerCase() ?? 'zubní ord
               <h2 class="visually-hidden">Fotografie</h2>
               <div class="gallery">
                 {c.photos.slice(0, 5).map((src, i) => (
-                  <a href={src} target="_blank" rel="noopener"><img src={src} alt={`${c.display_name} – fotografie ${i + 1}`} loading={i === 0 ? 'eager' : 'lazy'} width="768" height="384" /></a>
+                  <a href={src} target="_blank" rel="noopener" data-lightbox><img src={src} alt={`${c.display_name} – fotografie ${i + 1}`} loading={i === 0 ? 'eager' : 'lazy'} width="768" height="384" /></a>
                 ))}
               </div>
+              <Lightbox />
             </section>
           )}
 
