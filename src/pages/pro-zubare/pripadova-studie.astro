@@ -13,9 +13,8 @@ const hygiene = [0, 2, 1, 0, 2, 1, 2, 0, 0, 2, 1, 0, 2, 2, 0, 0, 0, 1, 2, 2, 0];
 const total = [...entry, ...hygiene].reduce((a, b) => a + b, 0);
 ---
 <Layout
-  title="Případová studie: soukromá klinika v Ostravě s obsazenými termíny na 3 měsíce dopředu"
-  description={`Jak jsem soukromé zubní klinice v Ostravě za tři týdny přivedl ${total} poptávek nových pacientů z reklamy na Facebooku a Instagramu.`}
-  noindex
+  title={`Marketing pro zubní ordinace: ${total} poptávek pacientů za 3 týdny (případová studie)`}
+  description={`Jak jsem soukromé zubní klinice v Ostravě za tři týdny přivedl ${total} poptávek nových pacientů z reklamy na Facebooku a Instagramu a zaplnil termíny na 3 měsíce dopředu.`}
 >
   <Breadcrumbs items={[{ name: 'Pro zubaře', href: '/pro-zubare' }, { name: 'Případová studie' }]} />
 
