@@ -2,7 +2,7 @@ import { handler, json, db, getClinic, str, email, hash, sendMail, adminEmail, s
 import { INSURER_BY_CODE } from '../../lib/taxonomy.mjs';
 export const prerender = false;
 
-const TYPES: Record<string, string> = {
+export const TYPES: Record<string, string> = {
   'novy-dospely': 'Registrace nového pacienta (dospělý)', 'novy-dite': 'Registrace dítěte',
   jednorazove: 'Jednorázové ošetření / bolest', hygiena: 'Dentální hygiena', jine: 'Jiné',
 };
@@ -12,13 +12,13 @@ const SHORT: Record<string, string> = {
 };
 
 // E-mail ordinaci s poptávkou, tlačítky pro potvrzení stavu a možností odhlášení.
-export function clinicMail(c: { id: string; slug: string; display_name: string }, p: { name: string; phone: string; mail: string; typeKey: string; ins: string; message: string }) {
+export function clinicMail(c: { id: string; slug: string; display_name: string }, p: { name: string; phone: string; mail: string; typeKey: string; ins: string; message: string; sentAt?: string }) {
   const type = TYPES[p.typeKey] ?? 'Jiné';
   const insShort = p.ins.split(' (')[0];
   const profile = `${siteUrl()}/zubar/${c.slug}`;
   const unsub = clinicLink(c.id, 'odhlasit');
   const subject = `Nový pacient: ${SHORT[p.typeKey] ?? 'dotaz'}${insShort && !insShort.startsWith('neuvedeno') ? ', ' + insShort : ''} – ${p.name}`;
-  const rows: [string, string][] = [['Jméno', p.name], ['Telefon', p.phone], ['E-mail', p.mail], ['Zájem o', type], ['Pojišťovna', p.ins]];
+  const rows: [string, string][] = [['Jméno', p.name], ['Telefon', p.phone], ['E-mail', p.mail], ['Zájem o', type], ['Pojišťovna', p.ins], ...(p.sentAt ? [['Odesláno pacientem', new Date(p.sentAt).toLocaleString('cs-CZ', { timeZone: 'Europe/Prague', day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })] as [string, string]] : [])];
 
   const text = `Dobrý den,
 

@@ -387,6 +387,14 @@ const cfg = { url: import.meta.env.PUBLIC_SUPABASE_URL ?? '', key: import.meta.e
           <td><input type="checkbox" data-done="${r.id}" ${r.handled_at ? 'checked' : ''} style="width:22px;height:22px;cursor:pointer" aria-label="Vyřízeno" />${r.handled_at ? `<br><span class="small muted">${new Date(r.handled_at).toLocaleDateString('cs-CZ')}</span>` : ''}</td>${opts.cols(r)}</tr>`).join('')}</tbody></table>` : '<p class="muted">Nic tu není.</p>';
       };
       document.getElementById('st')!.addEventListener('change', draw);
+      document.getElementById('list')!.addEventListener('click', async (e) => {
+        const b = e.target as HTMLElement;
+        if (!b.dataset.fwd) return;
+        b.textContent = 'Odesílám…';
+        const r = await fetch('/api/admin/forward', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${session!.access_token}` }, body: JSON.stringify({ inquiry_id: b.dataset.fwd }) });
+        const j = await r.json().catch(() => ({}));
+        toast(j.message || j.error || 'Hotovo'); draw();
+      });
       document.getElementById('list')!.addEventListener('change', async (e) => {
         const cb = e.target as HTMLInputElement;
         if (!cb.dataset.done) return;
@@ -445,7 +453,7 @@ const cfg = { url: import.meta.env.PUBLIC_SUPABASE_URL ?? '', key: import.meta.e
           note: 'Poptávky pacientů z profilů ordinací. Zaškrtnutím označíte poptávku jako vyřízenou.',
           head: '<th>Kdy</th><th>Ordinace</th><th>Pacient</th><th>Zpráva</th>',
           extraPatch: (r, done) => ({ status: done ? 'done' : (r.forwarded_to ? 'forwarded' : 'new') }),
-          cols: (r) => `<td class="small">${fmt(r.created_at)}</td><td>${clinicCell(r.clinic_id)}${r.forwarded_to ? `<br><span class="small muted">→ ${esc(r.forwarded_to)}</span>` : '<br><span class="pill warn">nepředáno ordinaci</span>'}</td><td><b>${esc(r.name)}</b><br><a href="tel:${esc(r.phone)}">${esc(r.phone)}</a><br><a href="mailto:${esc(r.email)}">${esc(r.email)}</a><br><span class="small muted">pojišťovna ${esc(r.insurer || '—')} · ${esc(r.patient_type)}</span></td><td class="rv-text small">${esc(r.message)}</td>`,
+          cols: (r) => `<td class="small">${fmt(r.created_at)}</td><td>${clinicCell(r.clinic_id)}${r.forwarded_to ? `<br><span class="small muted">→ ${esc(r.forwarded_to)}</span>` : `<br><span class="pill warn">nepředáno ordinaci</span>${clinicsCache?.find((x) => x.id === r.clinic_id)?.email ? ` <button class="sbtn" data-fwd="${r.id}">Předat ordinaci</button>` : ''}`}</td><td><b>${esc(r.name)}</b><br><a href="tel:${esc(r.phone)}">${esc(r.phone)}</a><br><a href="mailto:${esc(r.email)}">${esc(r.email)}</a><br><span class="small muted">pojišťovna ${esc(r.insurer || '—')} · ${esc(r.patient_type)}</span></td><td class="rv-text small">${esc(r.message)}</td>`,
         });
         if (page === 'pojistovna') return await viewChecklist({
           title: 'Zubař na pojišťovnu – zaplacené žádosti', table: 'znp_requests',
