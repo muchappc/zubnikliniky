@@ -77,7 +77,7 @@ const noWeb = clinic && !clinic.web;
             <h1>Děkuji, mám to.</h1>
             {action === 'odhlasit'
               ? <p>Poptávky vám už e-mailem posílat nebudu. Kdybyste je chtěli zase dostávat, stačí mi napsat.</p>
-              : <p>Na vašem <a href={`/zubar/${clinic.slug}`}>profilu</a> se do pár minut objeví „{LABEL[action!]}“ s dnešním datem a označením, že to potvrdila ordinace.</p>}
+              : <p>Na vašem <a href={`/zubar/${clinic.slug}`}>profilu</a> se nejpozději do hodiny objeví „{LABEL[action!]}“ s dnešním datem a označením, že to potvrdila ordinace.</p>}
           </div>
 
           {action !== 'odhlasit' && (

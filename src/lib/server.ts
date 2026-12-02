@@ -107,10 +107,18 @@ export async function sendMail(opts: { to: string | string[]; subject: string; t
 }
 
 // Spustí nový build webu (aby se zveřejnily recenze a změny z administrace).
-export async function triggerRebuild() {
+// Přestavba webu. Okamžitě jen na výslovný pokyn (admin, platba); jinak se jen poznamená
+// a web se přestaví nejvýš jednou za hodinu (/api/cron/rebuild, spouští pg_cron v Supabase).
+// Šetří to Deployment Storage na Vercelu.
+export async function triggerRebuild(opts: { now?: boolean } = {}) {
+  if (!opts.now) {
+    const { error } = await db().from('site_state').update({ rebuild_pending: true }).eq('id', 1);
+    return !error;
+  }
   const hook = env('VERCEL_DEPLOY_HOOK_URL');
   if (!hook) return false;
   const r = await fetch(hook, { method: 'POST' }).catch(() => null);
+  if (r?.ok) await db().from('site_state').update({ rebuild_pending: false, last_rebuild_at: new Date().toISOString() }).eq('id', 1);
   return !!r?.ok;
 }
 

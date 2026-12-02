@@ -74,7 +74,7 @@ export const POST = async ({ request }: { request: Request }) => {
           subject: 'Prémiový profil je aktivní – zubnikliniky.cz',
           text: `Dobrý den,\n\nděkuji za objednávku prémiového profilu pro ${r.clinic?.display_name ?? 'vaši ordinaci'} (${plan}). Profil je aktivní a během několika minut se na webu zobrazí telefon, e-mail a odkaz na váš web.\n\nPošlete mi prosím odpovědí na tento e-mail krátký popis ordinace (3–5 vět) a až 5 fotografií (recepce, ordinace, budova, tým). Doplním je do profilu.\n\nPoptávky pacientů vám teď budou chodit rovnou do e-mailu ordinace. Pokud je chcete posílat na jinou adresu, dejte mi vědět.\n\nFakturu a potvrzení platby posílá Stripe zvlášť. Kartu změníte nebo předplatné zrušíte na ${siteUrl()}/pro-zubare/predplatne\n\nS pozdravem\nMartin Mucha\nzubnikliniky.cz`,
         });
-        await triggerRebuild();
+        await triggerRebuild({ now: true });
         break;
       }
       case 'customer.subscription.updated':
@@ -82,7 +82,7 @@ export const POST = async ({ request }: { request: Request }) => {
         const sub = event.data.object as Stripe.Subscription;
         const r = await syncSubscription(sub);
         if (r.changed) {
-          await triggerRebuild();
+          await triggerRebuild({ now: true });
           if (!r.active && admin.length) await sendMail({
             to: admin, subject: `Prémium skončilo: ${r.clinic?.display_name ?? sub.id}`,
             text: `Předplatné ${sub.id} je ve stavu „${sub.status}“. Prémiový profil jsem vypnul.\nProfil: ${siteUrl()}/zubar/${r.clinic?.slug ?? ''}`,

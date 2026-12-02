@@ -6,7 +6,7 @@ export const prerender = false;
 export const POST: APIRoute = async ({ request }) => {
   try {
     await requireAdmin(request);
-    const ok = await triggerRebuild();
+    const ok = await triggerRebuild({ now: true });
     if (!ok) throw new HttpError(500, 'Build se nepodařilo spustit. Je nastavená proměnná VERCEL_DEPLOY_HOOK_URL?');
     return json({ ok: true, message: 'Web se aktualizuje, změny budou vidět zhruba za 1–2 minuty.' });
   } catch (e) {
