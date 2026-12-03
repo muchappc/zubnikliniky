@@ -14,6 +14,7 @@ if (action) {
   clinic = data;
 }
 const LABEL: Record<ClinicAction, string> = { ano: 'Ano, beru nové pacienty', omezene: 'Nové pacienty beru jen omezeně', ne: 'Nové pacienty teď neberu', odhlasit: 'Nechci dostávat poptávky z webu', stop: 'Nechci dostávat další e-maily' };
+const BTN: Record<string, string> = { ano: 'Potvrdit: beru nové pacienty', omezene: 'Potvrdit: nové pacienty beru omezeně', ne: 'Potvrdit: nové pacienty teď neberu' };
 const OFF = (a: ClinicAction | null) => a === 'odhlasit' || a === 'stop';
 let done = false;
 if (clinic && Astro.request.method === 'POST') {
@@ -64,21 +65,25 @@ const noWeb = clinic && !clinic.web;
               <>
                 <p class="big">{LABEL[action!]}</p>
                 {action !== 'ne' && <label class="small">Upřesnění pro pacienty (nepovinné)<input name="note" maxlength="300" placeholder={action === 'omezene' ? 'Např. jen děti, jen pojištěnci VZP, objednací doba 2 měsíce…' : 'Např. objednávky telefonicky po–pá 8–12'} /></label>}
-                {!clinic.premium && (<>
+                {!clinic.premium && (
                   <div class="why">
-                    <h3>Kdo vám píše a proč by vás nabídka mohla zajímat</h3>
-                    <ul>
-                      <li><strong>Lidi, kteří hledají zubaře, už mám.</strong> Spravuji facebookové skupiny „Hledám zubaře“ ve všech krajích – ta ostravská má přes 34 000 členů a je to největší komunita lidí hledajících zubaře v Česku. Na zubnikliniky.cz navíc denně chodí stovky potenciálních pacientů.</li>
-                      <li><strong>Dělám jen pro zubní ordinace.</strong> Vím, jak přivést nové registrované pacienty i zájemce o dentální hygienu, implantáty, bělení nebo estetické ošetření, a jaké texty a cílení u zubařů fungují.</li>
-                      <li><strong>Výsledky, ne slib.</strong> Soukromé klinice v Ostravě jsem za tři týdny přivedl přes 100 poptávek nových pacientů a zaplnil jí termíny na tři měsíce dopředu. <a href="/pro-zubare/pripadova-studie" target="_blank">Případová studie →</a></li>
-                      <li><strong>Jednáte přímo se mnou.</strong> Nejsem agentura s account manažery – reklamu nastavuji a hlídám sám a ozvu se do dvou pracovních dnů.</li>
-                    </ul>
+                    <p class="eyebrow small" style="margin:0 0 4px">Volitelné</p>
+                    <p style="margin:0 0 6px"><strong>Chcete víc pacientů?</strong> Spravuji facebookové skupiny „Hledám zubaře“ (jen ta ostravská má přes 34 000 členů) a tento katalog. Klinice v Ostravě jsem za tři týdny přivedl přes 100 poptávek nových pacientů.</p>
+                    <details>
+                      <summary class="small">Kdo vám píše a co nabízím</summary>
+                      <ul>
+                        <li><strong>Lidi, kteří hledají zubaře, už mám.</strong> Skupiny „Hledám zubaře“ ve všech krajích jsou největší komunita lidí hledajících zubaře v Česku a na zubnikliniky.cz denně chodí stovky potenciálních pacientů.</li>
+                        <li><strong>Dělám jen pro zubní ordinace.</strong> Vím, jak přivést nové registrované pacienty i zájemce o dentální hygienu, implantáty, bělení nebo estetické ošetření.</li>
+                        <li><strong>Výsledky, ne slib.</strong> Klinice v Ostravě jsem zaplnil termíny na tři měsíce dopředu. <a href="/pro-zubare/pripadova-studie" target="_blank">Případová studie →</a></li>
+                        <li><strong>Jednáte přímo se mnou.</strong> Žádná agentura – reklamu nastavuji a hlídám sám.</li>
+                      </ul>
+                    </details>
+                    <label class="chk small" style="display:flex;gap:8px;align-items:flex-start;margin:10px 0 0"><input type="checkbox" name="offer" value="1" style="width:auto;margin-top:3px" /> <span>Ano, pošlete mi e-mailem krátkou nabídku (jednou, nic dalšího chodit nebude)</span></label>
                   </div>
-                <label class="chk small" style="display:flex;gap:8px;align-items:flex-start;margin:10px 0"><input type="checkbox" name="offer" value="1" style="width:auto;margin-top:3px" /> <span>Pošlete mi e-mailem krátkou nabídku, jak získat víc pacientů (jednou, nic dalšího chodit nebude)</span></label>
-                </>)}
+                )}
               </>
             )}
-            <button class="btn" type="submit">{OFF(action) ? 'Ano, odhlásit' : 'Potvrdit'}</button>
+            <button class="btn" type="submit">{action === 'stop' ? 'Ano, nechci další e-maily' : action === 'odhlasit' ? 'Ano, odhlásit poptávky' : BTN[action!]}</button>
           </form>
           {!OFF(action) && (
             <p class="small muted">Jinak: {(['ano', 'omezene', 'ne'] as const).filter((x) => x !== action).map((x, i) => (
@@ -178,7 +183,8 @@ const noWeb = clinic && !clinic.web;
   .offer-form label { display: block; margin-bottom: 10px; }
   .offer-form input:not([type=checkbox]), .offer-form textarea { width: 100%; margin-top: 4px; }
   .why { background: #f2f8f8; border-radius: 12px; padding: 16px 20px; margin: 14px 0 18px; }
-  .why h3 { margin: 0 0 8px; font-size: 1.05rem; }
+  .why details summary { cursor: pointer; color: #034758; }
+  .why details ul { margin-top: 8px; }
   .why ul { margin: 0; padding-left: 1.1em; display: grid; gap: 8px; }
   .why li { line-height: 1.5; }
 </style>
