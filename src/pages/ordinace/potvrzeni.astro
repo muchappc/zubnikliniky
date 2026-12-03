@@ -13,24 +13,28 @@ if (action) {
   const { data } = await db().from('clinics').select('id, slug, display_name, email, web, premium, accepts_new, inquiry_optout, city').eq('id', u.searchParams.get('c')).maybeSingle();
   clinic = data;
 }
-const LABEL: Record<ClinicAction, string> = { ano: 'Ano, beru nové pacienty', omezene: 'Nové pacienty beru jen omezeně', ne: 'Nové pacienty teď neberu', odhlasit: 'Nechci dostávat poptávky z webu' };
+const LABEL: Record<ClinicAction, string> = { ano: 'Ano, beru nové pacienty', omezene: 'Nové pacienty beru jen omezeně', ne: 'Nové pacienty teď neberu', odhlasit: 'Nechci dostávat poptávky z webu', stop: 'Nechci dostávat další e-maily' };
+const OFF = (a: ClinicAction | null) => a === 'odhlasit' || a === 'stop';
 let done = false;
 if (clinic && Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   const note = String(form.get('note') ?? '').trim().slice(0, 300);
-  if (action === 'odhlasit') {
+  if (action === 'stop') {
+    await db().from('clinics').update({ mail_optout_at: new Date().toISOString() }).eq('id', clinic.id);
+  } else if (action === 'odhlasit') {
     await db().from('clinics').update({ inquiry_optout: true }).eq('id', clinic.id);
   } else {
     await db().from('clinics').update({
       accepts_new: action, accepts_new_checked_at: new Date().toISOString().slice(0, 10),
       accepts_new_by_clinic: true, accepts_new_note: note || null, inquiry_optout: false,
+      ...(form.get('offer') ? { offer_consent_at: new Date().toISOString() } : {}),
     }).eq('id', clinic.id);
     if (clinic.accepts_new !== action) await triggerRebuild();
   }
   if (adminEmail().length) await sendMail({
     to: adminEmail(),
     subject: `[ordinace] ${clinic.display_name}: ${LABEL[action!]}`,
-    text: `${clinic.display_name}, ${clinic.city}\nPotvrdila: ${LABEL[action!]}${note ? `\nPoznámka: ${note}` : ''}\nPředchozí stav: ${clinic.accepts_new ?? 'neověřeno'}\n\nProfil: ${siteUrl()}/zubar/${clinic.slug}\nWeb ordinace: ${clinic.web || '— nemá'}\nPrémium: ${clinic.premium ? 'ano' : 'ne'}`,
+    text: `${clinic.display_name}, ${clinic.city}\nPotvrdila: ${LABEL[action!]}${note ? `\nPoznámka: ${note}` : ''}${form.get('offer') ? '\nChce e-mailem nabídku: ANO' : ''}\nPředchozí stav: ${clinic.accepts_new ?? 'neověřeno'}\n\nProfil: ${siteUrl()}/zubar/${clinic.slug}\nWeb ordinace: ${clinic.web || '— nemá'}\nPrémium: ${clinic.premium ? 'ano' : 'ne'}`,
   });
   done = true;
 }
@@ -50,19 +54,22 @@ const noWeb = clinic && !clinic.web;
       {clinic && !done && (
         <div class="panel confirm">
           <p class="eyebrow small">{clinic.display_name}, {clinic.city}</p>
-          <h1>{action === 'odhlasit' ? 'Odhlásit poptávky z webu?' : 'Potvrďte prosím stav'}</h1>
+          <h1>{action === 'stop' ? 'Nechcete další e-maily?' : action === 'odhlasit' ? 'Odhlásit poptávky z webu?' : 'Potvrďte prosím stav'}</h1>
           <form method="post">
-            {action === 'odhlasit' ? (
+            {action === 'stop' ? (
+              <p>Žádné další informační e-maily ode mě nedostanete. Poptávky pacientů z vašeho profilu vám chodit budou dál (ty můžete odhlásit samostatně).</p>
+            ) : action === 'odhlasit' ? (
               <p>Poptávky pacientů vám přestanu posílat e-mailem. Na profilu zůstane adresa a mapa, pacienti vás budou kontaktovat sami.</p>
             ) : (
               <>
                 <p class="big">{LABEL[action!]}</p>
+                {!clinic.premium && <label class="chk small" style="display:flex;gap:8px;align-items:flex-start;margin:10px 0"><input type="checkbox" name="offer" value="1" style="width:auto;margin-top:3px" /> <span>Pošlete mi e-mailem krátkou nabídku, jak získat víc pacientů (jednou, nic dalšího chodit nebude)</span></label>}
                 {action !== 'ne' && <label class="small">Upřesnění pro pacienty (nepovinné)<input name="note" maxlength="300" placeholder={action === 'omezene' ? 'Např. jen děti, jen pojištěnci VZP, objednací doba 2 měsíce…' : 'Např. objednávky telefonicky po–pá 8–12'} /></label>}
               </>
             )}
-            <button class="btn" type="submit">{action === 'odhlasit' ? 'Ano, odhlásit' : 'Potvrdit'}</button>
+            <button class="btn" type="submit">{OFF(action) ? 'Ano, odhlásit' : 'Potvrdit'}</button>
           </form>
-          {action !== 'odhlasit' && (
+          {!OFF(action) && (
             <p class="small muted">Jinak: {(['ano', 'omezene', 'ne'] as const).filter((x) => x !== action).map((x, i) => (
               <>{i > 0 && ' · '}<a href={clinicLink(clinic.id, x)}>{LABEL[x]}</a></>
             ))}</p>
@@ -75,12 +82,12 @@ const noWeb = clinic && !clinic.web;
           <div class="panel confirm ok">
             <p class="eyebrow small">{clinic.display_name}, {clinic.city}</p>
             <h1>Děkuji, mám to.</h1>
-            {action === 'odhlasit'
+            {action === 'stop' ? <p>Další e-maily vám už posílat nebudu.</p> : action === 'odhlasit'
               ? <p>Poptávky vám už e-mailem posílat nebudu. Kdybyste je chtěli zase dostávat, stačí mi napsat.</p>
               : <p>Na vašem <a href={`/zubar/${clinic.slug}`}>profilu</a> se nejpozději do hodiny objeví „{LABEL[action!]}“ s dnešním datem a označením, že to potvrdila ordinace.</p>}
           </div>
 
-          {action !== 'odhlasit' && (
+          {!OFF(action) && (
             <div class="offers">
               <h2>{wantsPatients ? 'Chcete, aby se vám pacienti ozývali víc?' : 'Možná se vám bude hodit'}</h2>
               <div class="cards">

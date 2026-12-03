@@ -50,7 +50,7 @@ export const hash = (s: string) => createHash('sha256').update(env('HASH_SALT') 
 export const token = () => randomBytes(24).toString('base64url');
 
 // Podepsané odkazy pro ordinace (potvrzení stavu, odhlášení) – bez přihlašování, platné jen pro danou ordinaci a akci.
-export const CLINIC_ACTIONS = ['ano', 'omezene', 'ne', 'odhlasit'] as const;
+export const CLINIC_ACTIONS = ['ano', 'omezene', 'ne', 'odhlasit', 'stop'] as const;
 export type ClinicAction = typeof CLINIC_ACTIONS[number];
 const sign = (clinicId: string, action: string) =>
   createHmac('sha256', env('HASH_SALT') + '|clinic-link').update(`${clinicId}|${action}`).digest('base64url').slice(0, 32);
@@ -90,9 +90,9 @@ export const adminEmail = () => (env('ADMIN_EMAIL') || '').split(',').map((s) =>
 export const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 // Odeslání e-mailu přes Resend (https://resend.com). Bez klíče jen zaloguje.
-export async function sendMail(opts: { to: string | string[]; subject: string; text: string; replyTo?: string; html?: string; headers?: Record<string, string> }) {
+export async function sendMail(opts: { to: string | string[]; subject: string; text: string; replyTo?: string; html?: string; headers?: Record<string, string>; from?: string }) {
   const key = env('RESEND_API_KEY');
-  const from = env('MAIL_FROM') || 'zubnikliniky.cz <leady@zubnikliniky.cz>';
+  const from = opts.from || env('MAIL_FROM') || 'zubnikliniky.cz <leady@zubnikliniky.cz>';
   if (!key) { console.warn('[mail] RESEND_API_KEY chybí, e-mail neodeslán:', opts.subject, opts.to); return false; }
   const html = opts.html ?? `<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.55;color:#06303b;max-width:560px">${escapeHtml(opts.text)
     .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" style="color:#034758">$1</a>')
