@@ -50,9 +50,13 @@ const ld: any = {
   ...(c.rating_count > 0 ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: c.rating_avg, reviewCount: c.rating_count, bestRating: 5, worstRating: 1 } } : {}),
   ...(reviews.length ? { review: reviews.slice(0, 5).map((r) => ({ '@type': 'Review', author: { '@type': 'Person', name: r.author_name }, datePublished: r.created_at.slice(0, 10), reviewBody: r.text, reviewRating: { '@type': 'Rating', ratingValue: r.rating, bestRating: 5 } })) } : {}),
 };
-const desc = `${c.display_name} – ${mainCat?.name.toLowerCase() ?? 'zubní ordinace'} ${locative(c.city_part || c.city)}, ${c.street}. ${c.accepts_new === 'ano' ? 'Bere nové pacienty. ' : ''}Zjistěte, jestli bere nové pacienty, na jaké pojišťovny, a pošlete poptávku. Recenze pacientů.`;
+const checked = c.accepts_new_checked_at ? ` (ověřeno ${new Date(c.accepts_new_checked_at).toLocaleDateString('cs-CZ')})` : '';
+const statusLine = c.accepts_new === 'ano' ? `Bere nové pacienty${checked}. ` : c.accepts_new === 'omezene' ? `Nové pacienty bere omezeně${checked}. ` : c.accepts_new === 'ne' ? `Nové pacienty teď nebere – podívejte se na ordinace v okolí. ` : '';
+const insLine = c.insurers.length ? (allInsurers ? 'Smlouvy se všemi pojišťovnami. ' : `Pojišťovny: ${c.insurers.map((k: string) => INSURER_BY_CODE[k]?.short ?? k).join(', ')}. `) : '';
+const desc = `${statusLine}${mainCat?.name ?? 'Zubní ordinace'} ${locative(c.city_part || c.city)}, ${c.street}. ${insLine}${statusLine ? '' : 'Zjistěte, jestli bere nové pacienty. '}Kontakt, recenze pacientů a online poptávka.`;
+const titleStatus = c.accepts_new === 'ano' ? ' – bere nové pacienty' : c.accepts_new === 'omezene' ? ' – nové pacienty omezeně' : '';
 ---
-<Layout title={`${c.display_name} – ${mainCat?.name ?? 'Zubní ordinace'} ${c.city}`} description={desc} jsonLd={[ld]} ogType="profile" image={c.photos[0]}>
+<Layout title={`${c.display_name}, ${c.city}${titleStatus || ` – ${mainCat?.slug === 'zubar' || !mainCat ? 'zubař' : mainCat.name.toLowerCase()}`}`} description={desc} jsonLd={[ld]} ogType="profile" image={c.photos[0]}>
   <Breadcrumbs items={crumbs} />
 
   <section class="section detail" style="padding-top:20px" data-clinic-id={c.id}>
