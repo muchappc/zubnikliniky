@@ -14,7 +14,7 @@ export function offerMail(c: any, views: number, inquiries: number) {
   const items: [string, string][] = [];
   items.push(wantsPatients
     ? ['Reklama na Facebooku, Instagramu a Googlu', `Volné termíny zaplním cílenou reklamou ve vašem okolí. Soukromé klinice v Ostravě jsem tak za tři týdny přivedl přes 100 poptávek: ${siteUrl()}/pro-zubare/pripadova-studie`]
-    : ['Reklama na hygienu a samoplatecké výkony', 'I plná ordinace mívá volné termíny na dentální hygienu, bělení nebo estetiku. Ty umím zaplnit cílenou reklamou ve vašem okolí.']);
+    : ['Reklama na hygienu a placené ošetření', 'I plná ordinace mívá volné termíny na dentální hygienu, bělení nebo estetiku. Ty umím zaplnit cílenou reklamou ve vašem okolí.']);
   items.push(['Prémiový profil', `Telefon, e-mail a web přímo v profilu, fotky ordinace, popis a poptávky rovnou do vašeho e-mailu. Profil je pak v seznamech výš: ${siteUrl()}/pro-zubare#profily`]);
   if (!c.web) items.push(['Web pro vaši ordinaci', 'Vidím, že ordinace zatím nemá web. Udělám vám jednoduchý a rychlý web s ordinačními hodinami, pojišťovnami a objednáním – tak, aby vás pacienti našli i na Googlu.']);
   const stats = views > 0 ? `Za posledních 30 dní si váš profil na zubnikliniky.cz prohlédlo ${views} lidí${inquiries ? ` a ${inquiries} z nich vám poslalo poptávku` : ''}. ` : '';
