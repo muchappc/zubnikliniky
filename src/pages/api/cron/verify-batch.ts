@@ -21,7 +21,7 @@ export function verifyMail(list: C[]) {
   });
   const blocks = list.slice(0, 6).map(block);
   const intro = `provozuji web zubnikliniky.cz – přehled zubních ordinací, kde pacienti hledají, kdo bere nové pacienty. ${many ? 'Vaše ordinace tam jsou' : 'Vaše ordinace tam je'} uvedena podle veřejného Národního registru poskytovatelů zdravotních služeb.`;
-  const ask = `Pacienti se mě nejčastěji ptají, jestli ${many ? 'ordinace berou' : 'ordinace bere'} nové pacienty. Abych jim neposílal zbytečné dotazy, mohu vás poprosit o jedno kliknutí? Údaj se propíše na ${many ? 'profily' : 'profil'} s dnešním datem.`;
+  const ask = `Pacienti u každé ordinace hledají hlavně jednu informaci: jestli bere nové pacienty. Mohu vás poprosit o jedno kliknutí, aby u ${many ? 'vašich ordinací' : 'vaší ordinace'} byl správný údaj? Propíše se na ${many ? 'profily' : 'profil'} s dnešním datem.`;
   const foot = `Píšu vám jednou, kvůli správnosti údajů o vaší ordinaci. Údaje zpracovávám z oprávněného zájmu na přesnosti adresáře, podrobnosti: ${siteUrl()}/soukromi. Pokud nechcete, abych vám ještě někdy psal: ${optout}`;
   const text = `Dobrý den,\n\n${intro}\n\n${ask}\n\n${blocks.map((b) => b.t).join('\n\n')}\n\nKdyby na profilu bylo něco špatně, stačí odpovědět na tento e-mail.\n\nDěkuji\nMartin Mucha\nzubnikliniky.cz\n\n---\n${foot}`;
   const html = `<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-size:15px;line-height:1.55;color:#06303b;max-width:560px">

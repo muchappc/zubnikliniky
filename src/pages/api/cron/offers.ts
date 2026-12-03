@@ -22,7 +22,7 @@ export function offerMail(c: any, views: number, inquiries: number) {
 
 děkuji, že jste potvrdili, jak to máte s příjmem nových pacientů – údaj je už na vašem profilu: ${profile}
 
-${stats}Kdybyste chtěli, aby vás pacienti našli snáz, můžu vám pomoct:
+${stats}Dělám jen pro zubní ordinace a lidi, kteří hledají zubaře, už mám: spravuji facebookové skupiny „Hledám zubaře“ ve všech krajích (ta ostravská má přes 34 000 členů) a web zubnikliniky.cz. Kdybyste chtěli, aby vás pacienti našli snáz, můžu vám pomoct:
 
 ${items.map(([t, d]) => `• ${t} – ${d}`).join('\n\n')}
 
@@ -39,7 +39,7 @@ Nabídku posílám, protože jste o ni požádali při potvrzení údajů. Posí
 <p>Dobrý den,</p>
 <p>děkuji, že jste potvrdili, jak to máte s příjmem nových pacientů – údaj je už na <a href="${h(profile)}" style="color:#034758">vašem profilu</a>.</p>
 ${stats ? `<p>${h(stats)}</p>` : ''}
-<p>Kdybyste chtěli, aby vás pacienti našli snáz, můžu vám pomoct:</p>
+<p>Dělám jen pro zubní ordinace a lidi, kteří hledají zubaře, už mám: spravuji facebookové skupiny „Hledám zubaře“ ve všech krajích (ta ostravská má přes 34 000 členů) a web zubnikliniky.cz. Kdybyste chtěli, aby vás pacienti našli snáz, můžu vám pomoct:</p>
 ${items.map(([t, d]) => `<p style="margin:0 0 12px;padding:10px 14px;background:#f2f8f8;border-radius:8px"><strong>${h(t)}</strong><br>${link(d)}</p>`).join('')}
 <p>Stačí <strong>odpovědět na tento e-mail</strong>, co by vás zajímalo, a ozvu se.</p>
 <p>S pozdravem<br>Martin Mucha<br>zubnikliniky.cz</p>
