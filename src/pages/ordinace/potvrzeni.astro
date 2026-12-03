@@ -63,8 +63,19 @@ const noWeb = clinic && !clinic.web;
             ) : (
               <>
                 <p class="big">{LABEL[action!]}</p>
-                {!clinic.premium && <label class="chk small" style="display:flex;gap:8px;align-items:flex-start;margin:10px 0"><input type="checkbox" name="offer" value="1" style="width:auto;margin-top:3px" /> <span>Pošlete mi e-mailem krátkou nabídku, jak získat víc pacientů (jednou, nic dalšího chodit nebude)</span></label>}
                 {action !== 'ne' && <label class="small">Upřesnění pro pacienty (nepovinné)<input name="note" maxlength="300" placeholder={action === 'omezene' ? 'Např. jen děti, jen pojištěnci VZP, objednací doba 2 měsíce…' : 'Např. objednávky telefonicky po–pá 8–12'} /></label>}
+                {!clinic.premium && (<>
+                  <div class="why">
+                    <h3>Kdo vám píše a proč by vás nabídka mohla zajímat</h3>
+                    <ul>
+                      <li><strong>Lidi, kteří hledají zubaře, už mám.</strong> Spravuji facebookové skupiny „Hledám zubaře“ ve všech krajích – ta ostravská má přes 34 000 členů a je to největší komunita lidí hledajících zubaře v Česku. Na zubnikliniky.cz navíc denně chodí přes 200 lidí, kteří hledají ordinaci.</li>
+                      <li><strong>Dělám jen pro zubní ordinace.</strong> Vím, co pacienty přivede – noví registrovaní, dentální hygiena, implantáty i samoplatecké výkony – a jaké texty a cílení u zubařů fungují.</li>
+                      <li><strong>Výsledky, ne slib.</strong> Soukromé klinice v Ostravě jsem za tři týdny přivedl přes 100 poptávek nových pacientů a zaplnil jí termíny na tři měsíce dopředu. <a href="/pro-zubare/pripadova-studie" target="_blank">Případová studie →</a></li>
+                      <li><strong>Jednáte přímo se mnou.</strong> Nejsem agentura s account manažery – reklamu nastavuji a hlídám sám a ozvu se do dvou pracovních dnů.</li>
+                    </ul>
+                  </div>
+                <label class="chk small" style="display:flex;gap:8px;align-items:flex-start;margin:10px 0"><input type="checkbox" name="offer" value="1" style="width:auto;margin-top:3px" /> <span>Pošlete mi e-mailem krátkou nabídku, jak získat víc pacientů (jednou, nic dalšího chodit nebude)</span></label>
+                </>)}
               </>
             )}
             <button class="btn" type="submit">{OFF(action) ? 'Ano, odhlásit' : 'Potvrdit'}</button>
@@ -90,15 +101,6 @@ const noWeb = clinic && !clinic.web;
           {!OFF(action) && (
             <div class="offers">
               <h2>{wantsPatients ? 'Chcete, aby se vám pacienti ozývali víc?' : 'Možná se vám bude hodit'}</h2>
-              <div class="why">
-                <h3>Proč zrovna já</h3>
-                <ul>
-                  <li><strong>Lidi, kteří hledají zubaře, už mám.</strong> Spravuji facebookové skupiny „Hledám zubaře“ ve všech krajích – ta ostravská má přes 34 000 členů a je to největší komunita lidí hledajících zubaře v Česku. Na zubnikliniky.cz navíc denně chodí přes 200 lidí, kteří hledají ordinaci.</li>
-                  <li><strong>Dělám jen pro zubní ordinace.</strong> Vím, co pacienty přivede – noví registrovaní, dentální hygiena, implantáty i samoplatecké výkony – a jaké texty a cílení u zubařů fungují.</li>
-                  <li><strong>Výsledky, ne slib.</strong> Soukromé klinice v Ostravě jsem za tři týdny přivedl přes 100 poptávek nových pacientů a zaplnil jí termíny na tři měsíce dopředu.</li>
-                  <li><strong>Jednáte přímo se mnou.</strong> Nejsem agentura s account manažery – reklamu nastavuji a hlídám sám a ozvu se do dvou pracovních dnů.</li>
-                </ul>
-              </div>
               <div class="cards">
                 {wantsPatients ? (
                   <div class="card">
