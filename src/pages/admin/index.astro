@@ -18,7 +18,7 @@ const cfg = { url: import.meta.env.PUBLIC_SUPABASE_URL ?? '', key: import.meta.e
     <a class="logo" href="/"><b>zubni<span>kliniky</span>.cz</b></a>
     <nav id="tabs" hidden>
       <a href="#prehled">Přehled</a><a href="#ordinace">Ordinace</a><a href="#recenze">Recenze</a>
-      <a href="#poptavky">Poptávky</a><a href="#pojistovna">Zubař na pojišťovnu</a><a href="#zadosti">Žádosti ordinací</a><a href="#hlaseni">Hlášení</a><a href="#statistiky">Statistiky</a>
+      <a href="#poptavky">Poptávky</a><a href="#pojistovna">Zubař na pojišťovnu</a><a href="#tepla">Teplé kontakty</a><a href="#zadosti">Žádosti ordinací</a><a href="#hlaseni">Hlášení</a><a href="#statistiky">Statistiky</a>
     </nav>
     <div class="a-user" id="user"></div>
   </header>
@@ -467,6 +467,26 @@ const cfg = { url: import.meta.env.PUBLIC_SUPABASE_URL ?? '', key: import.meta.e
             return `<td class="small">${fmt(r.created_at)}${due}<br>${r.amount_paid ? (r.amount_paid / 100).toLocaleString('cs-CZ') + ' Kč' : ''}</td><td><b>${esc(r.first_name)} ${esc(r.last_name)}</b>${r.city ? `<br><span class="small muted">${esc(r.city)}</span>` : ''}<br><a href="tel:${esc(r.phone)}">${esc(r.phone)}</a><br><a href="mailto:${esc(r.email)}">${esc(r.email)}</a></td><td class="small">${esc(r.insurance_company)}${r.insurer_email ? `<br><span class="muted">${esc(r.insurer_email)}</span>` : ''}</td><td class="small">${r.emails_sent_at ? fmt(r.emails_sent_at) : r.source === 'zubnikliniky' ? '<span class="pill warn">odeslat ručně</span>' : '<span class="muted">starý web</span>'}</td>`;
           },
         });
+        if (page === 'tepla') {
+          const { data, error } = await sb.from('clinics').select('id, slug, display_name, city, kraj, email, phone, web, accepts_new, accepts_new_checked_at, accepts_new_note, offer_consent_at, offer_sent_at, group_post_consent_at, group_posted_at, premium')
+            .eq('accepts_new_by_clinic', true).in('accepts_new', ['ano', 'omezene']).order('accepts_new_checked_at', { ascending: false }).limit(500);
+          if (error) { app.innerHTML = `<p>${esc(error.message)}</p>`; return; }
+          const d = (v: string | null) => v ? new Date(v).toLocaleDateString('cs-CZ') : '';
+          app.innerHTML = `<h1 style="font-size:1.8rem">Teplé kontakty</h1>
+            <p class="small muted">Ordinace, které samy potvrdily, že berou nové pacienty. S nabídkou je smíš oslovit jen se souhlasem (zelený štítek). Zveřejnění ve FB skupině odškrtni, až příspěvek vyvěsíš.</p>
+            <table><thead><tr><th>Ordinace</th><th>Stav</th><th>Kontakt</th><th>Nabídka</th><th>FB skupina</th></tr></thead><tbody>${(data ?? []).map((c: any) => `<tr>
+              <td><a href="/zubar/${esc(c.slug)}" target="_blank"><b>${esc(c.display_name)}</b></a><br><span class="small muted">${esc(c.city)}, ${esc(c.kraj || '')}</span>${c.premium ? ' <span class="pill ok">prémium</span>' : ''}${c.web ? `<br><a class="small" href="${esc(c.web)}" target="_blank">web</a>` : '<br><span class="small muted">nemá web</span>'}</td>
+              <td>${c.accepts_new === 'ano' ? 'bere' : 'omezeně'}<br><span class="small muted">${d(c.accepts_new_checked_at)}</span>${c.accepts_new_note ? `<br><span class="small">${esc(c.accepts_new_note)}</span>` : ''}</td>
+              <td class="small">${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ''}${c.phone ? `<br>${esc(c.phone)}` : ''}</td>
+              <td class="small">${c.offer_consent_at ? `<span class="pill ok">souhlas ${d(c.offer_consent_at)}</span>${c.offer_sent_at ? `<br>odesláno ${d(c.offer_sent_at)}` : ''}` : c.offer_sent_at ? `odesláno ${d(c.offer_sent_at)}` : '<span class="muted">bez souhlasu</span>'}</td>
+              <td class="small">${c.group_post_consent_at ? `<span class="pill ok">chce zveřejnit</span><br><label><input type="checkbox" data-posted="${c.id}" ${c.group_posted_at ? 'checked' : ''}> zveřejněno${c.group_posted_at ? ' ' + d(c.group_posted_at) : ''}</label>` : '<span class="muted">—</span>'}</td>
+            </tr>`).join('')}</tbody></table>`;
+          app.querySelectorAll<HTMLInputElement>('input[data-posted]').forEach((cb) => cb.addEventListener('change', async () => {
+            const { error } = await sb.from('clinics').update({ group_posted_at: cb.checked ? new Date().toISOString() : null }).eq('id', cb.dataset.posted);
+            toast(error ? 'Chyba: ' + error.message : cb.checked ? 'Označeno jako zveřejněné' : 'Zrušeno');
+          }));
+          return;
+        }
         if (page === 'zadosti') return await viewList({
           title: 'Žádosti ordinací', table: 'claims', statuses: [['new', 'Nová'], ['contacted', 'Kontaktováno'], ['won', 'Vyřízeno / zaplaceno'], ['lost', 'Nezájem']],
           head: '<th>Kdy</th><th>Ordinace</th><th>Kontakt</th><th>Zájem a zpráva</th>',

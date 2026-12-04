@@ -10,13 +10,14 @@ const u = Astro.url;
 const action = verifyClinicLink(u.searchParams.get('c'), u.searchParams.get('a'), u.searchParams.get('t'));
 let clinic: any = null;
 if (action) {
-  const { data } = await db().from('clinics').select('id, slug, display_name, email, web, premium, accepts_new, inquiry_optout, city').eq('id', u.searchParams.get('c')).maybeSingle();
+  const { data } = await db().from('clinics').select('id, slug, display_name, email, web, premium, accepts_new, inquiry_optout, city, kraj').eq('id', u.searchParams.get('c')).maybeSingle();
   clinic = data;
 }
 const LABEL: Record<ClinicAction, string> = { ano: 'Ano, beru nové pacienty', omezene: 'Nové pacienty beru jen omezeně', ne: 'Nové pacienty teď neberu', odhlasit: 'Nechci dostávat poptávky z webu', stop: 'Nechci dostávat další e-maily' };
 const BTN: Record<string, string> = { ano: 'Potvrdit: beru nové pacienty', omezene: 'Potvrdit: nové pacienty beru omezeně', ne: 'Potvrdit: nové pacienty teď neberu' };
 const OFF = (a: ClinicAction | null) => a === 'odhlasit' || a === 'stop';
 let done = false;
+let groupWanted = false;
 if (clinic && Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   const note = String(form.get('note') ?? '').trim().slice(0, 300);
@@ -29,17 +30,20 @@ if (clinic && Astro.request.method === 'POST') {
       accepts_new: action, accepts_new_checked_at: new Date().toISOString().slice(0, 10),
       accepts_new_by_clinic: true, accepts_new_note: note || null, inquiry_optout: false,
       ...(form.get('offer') ? { offer_consent_at: new Date().toISOString() } : {}),
+      ...(form.get('group') && (action === 'ano' || action === 'omezene') ? { group_post_consent_at: new Date().toISOString() } : {}),
     }).eq('id', clinic.id);
     if (clinic.accepts_new !== action) await triggerRebuild();
   }
   if (adminEmail().length) await sendMail({
     to: adminEmail(),
     subject: `[ordinace] ${clinic.display_name}: ${LABEL[action!]}`,
-    text: `${clinic.display_name}, ${clinic.city}\nPotvrdila: ${LABEL[action!]}${note ? `\nPoznámka: ${note}` : ''}${form.get('offer') ? '\nChce e-mailem nabídku: ANO' : ''}\nPředchozí stav: ${clinic.accepts_new ?? 'neověřeno'}\n\nProfil: ${siteUrl()}/zubar/${clinic.slug}\nWeb ordinace: ${clinic.web || '— nemá'}\nPrémium: ${clinic.premium ? 'ano' : 'ne'}`,
+    text: `${clinic.display_name}, ${clinic.city}\nPotvrdila: ${LABEL[action!]}${note ? `\nPoznámka: ${note}` : ''}${form.get('offer') ? '\nChce e-mailem nabídku: ANO' : ''}${form.get('group') ? '\nChce zveřejnit ve FB skupině: ANO' : ''}\nPředchozí stav: ${clinic.accepts_new ?? 'neověřeno'}\n\nProfil: ${siteUrl()}/zubar/${clinic.slug}\nWeb ordinace: ${clinic.web || '— nemá'}\nPrémium: ${clinic.premium ? 'ano' : 'ne'}`,
   });
+  groupWanted = !!form.get('group') && (action === 'ano' || action === 'omezene');
   done = true;
 }
 const wantsPatients = action === 'ano' || action === 'omezene';
+const groupKraj = clinic?.kraj ? String(clinic.kraj).replace(/ kraj$/, '').replace('Hlavní město Praha', 'Praha').replace('Kraj Vysočina', 'Vysočina') : '';
 const noWeb = clinic && !clinic.web;
 ---
 <Layout title="Potvrzení údajů ordinace | zubnikliniky.cz" description="Potvrzení údajů ordinace na zubnikliniky.cz" noindex>
@@ -68,7 +72,8 @@ const noWeb = clinic && !clinic.web;
                 {!clinic.premium && (
                   <div class="why">
                     <p class="eyebrow small" style="margin:0 0 4px">Volitelné</p>
-                    <p style="margin:0 0 6px"><strong>Chcete víc pacientů?</strong> Spravuji facebookové skupiny „Hledám zubaře“ (jen ta ostravská má přes 34 000 členů) a tento katalog. Klinice v Ostravě jsem za tři týdny přivedl přes 100 poptávek nových pacientů.</p>
+                    {(action === 'ano' || action === 'omezene') && <label class="chk small" style="display:flex;gap:8px;align-items:flex-start;margin:4px 0 12px"><input type="checkbox" name="group" value="1" style="width:auto;margin-top:3px" /> <span><strong>Zdarma:</strong> zveřejněte ve facebookové skupině Hledám zubaře{groupKraj ? ` (${groupKraj})` : ''}, že beru nové pacienty</span></label>}
+                    <p style="margin:0 0 6px">{(action === 'ano' || action === 'omezene') ? <><strong>Máte volnou kapacitu? Pomůžu vám ji zaplnit.</strong> Spravuji</> : <><strong>Chcete víc pacientů?</strong> Spravuji</>} facebookové skupiny „Hledám zubaře“ (jen ta ostravská má přes 34 000 členů) a tento katalog. Klinice v Ostravě jsem za tři týdny přivedl přes 100 poptávek nových pacientů.</p>
                     <details>
                       <summary class="small">Kdo vám píše a co nabízím</summary>
                       <ul>
@@ -100,7 +105,7 @@ const noWeb = clinic && !clinic.web;
             <h1>Děkuji, mám to.</h1>
             {action === 'stop' ? <p>Další e-maily vám už posílat nebudu.</p> : action === 'odhlasit'
               ? <p>Poptávky vám už e-mailem posílat nebudu. Kdybyste je chtěli zase dostávat, stačí mi napsat.</p>
-              : <p>Na vašem <a href={`/zubar/${clinic.slug}`}>profilu</a> se nejpozději do hodiny objeví „{LABEL[action!]}“ s dnešním datem a označením, že to potvrdila ordinace.</p>}
+              : <p>Na vašem <a href={`/zubar/${clinic.slug}`}>profilu</a> se nejpozději do hodiny objeví „{LABEL[action!]}“ s dnešním datem a označením, že to potvrdila ordinace.{groupWanted && ' Ve facebookové skupině Hledám zubaře to zdarma zveřejním v nejbližších dnech.'}</p>}
           </div>
 
           {!OFF(action) && (
