@@ -26,6 +26,27 @@
         if (out.url) { msg.dataset.kind = 'ok'; msg.textContent = 'Přesměrovávám na platební bránu…'; msg.hidden = false; location.href = out.url; return; }
         msg.dataset.kind = 'ok';
         msg.textContent = out.message || form.dataset.ok || 'Odesláno.';
+        form.querySelector('.form-extra')?.remove();
+        if (out.alternatives || out.cta) {
+          const box = document.createElement('div'); box.className = 'form-extra';
+          if (out.alternatives) {
+            const t = document.createElement('p'); t.className = 'fx-title'; t.textContent = out.alternatives.title; box.append(t);
+            const ul = document.createElement('ul');
+            for (const a of out.alternatives.items) {
+              const li = document.createElement('li'); const link = document.createElement('a');
+              link.href = a.url; link.textContent = a.name;
+              li.append(link, document.createTextNode(` – ${a.city}, ${a.km} km${a.status === 'omezene' ? ' (omezeně)' : ''}`)); ul.append(li);
+            }
+            box.append(ul);
+          }
+          if (out.cta) {
+            const p = document.createElement('p'); p.className = 'fx-cta'; p.textContent = out.cta.text + ' ';
+            const a = document.createElement('a'); a.href = out.cta.url; a.className = 'btn'; a.textContent = out.cta.label;
+            a.addEventListener('click', () => (window as any).zkTrack?.('znp_cta_click', { page_path: location.pathname }));
+            box.append(p, a);
+          }
+          msg.after(box);
+        }
         form.querySelectorAll('input:not([type=hidden]):not([type=checkbox]), textarea').forEach((el) => ((el as HTMLInputElement).value = ''));
         form.querySelectorAll<HTMLElement>('[data-hide-on-ok]').forEach((el) => (el.hidden = true));
       } catch (err) {
@@ -38,3 +59,9 @@
     });
   });
 </script>
+<style is:global>
+  .form-extra { margin-top: 14px; padding: 14px 16px; border-radius: 12px; background: #f2f8f8; border: 1px solid #cfe6e7; font-size: .95rem; }
+  .form-extra .fx-title { margin: 0 0 6px; font-weight: 600; }
+  .form-extra ul { margin: 0 0 10px; padding-left: 18px; }
+  .form-extra .fx-cta { margin: 8px 0; }
+</style>

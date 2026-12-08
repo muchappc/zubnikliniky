@@ -1,5 +1,6 @@
 import { handler, json, db, getClinic, str, email, hash, sendMail, adminEmail, siteUrl, clinicLink, escapeHtml as h, HttpError } from '../../lib/server';
 import { INSURER_BY_CODE } from '../../lib/taxonomy.mjs';
+import { nearbyAccepting, altLines, ZNP_URL } from '../../lib/inquiries';
 export const prerender = false;
 
 export const TYPES: Record<string, string> = {
@@ -93,10 +94,20 @@ export const POST = handler(async (b, { ip }) => {
 
   const tag = sent ? `[odesláno ordinaci${c.premium ? ', prémium' : ''}]` : c.email && c.inquiry_optout ? '[PŘEDAT – ordinace se odhlásila]' : c.email ? '[PŘEDAT – e-mail se nepodařilo odeslat]' : '[PŘEDAT – ordinace nemá e-mail]';
   if (adminEmail().length) await sendMail({ to: adminEmail(), replyTo: mail, subject: `${tag} Poptávka – ${c.display_name}`, text: body + (sent ? `\n\nOdesláno na: ${target}` : '') });
+  // Pacientovi nabídnu ověřené ordinace v okolí (zvlášť když poptávka nejde ordinaci přímo) a u registrace i zajištění přes pojišťovnu.
+  const alts = await nearbyAccepting(c, b.patient_type).catch(() => []);
+  const hyg = b.patient_type === 'hygiena';
+  const altText = alts.length ? `\n\nPro jistotu – tyto ordinace ve vašem okolí mi nedávno potvrdily, že nové pacienty berou:\n${altLines(alts)}` : '';
+  const znpText = hyg ? '' : `\n\nKdyby vás ordinace nemohla přijmout: zubaře vám musí zajistit vaše zdravotní pojišťovna. Žádost za vás připravím a odešlu za 199 Kč: ${ZNP_URL()}`;
   await sendMail({
     to: mail,
     subject: `Poptávka odeslána: ${c.display_name}`,
-    text: `Dobrý den,\n\nvaši poptávku pro ordinaci ${c.display_name} jsme přijali${sent ? ' a předali ji ordinaci' : ' a předáme ji ordinaci'}. Ordinace se vám ozve na telefon ${phone} nebo e-mail. O přijetí rozhoduje vždy ordinace.\n\nPokud spěcháte, zkuste ordinaci zavolat přímo – kontakt najdete na ${siteUrl()}/zubar/${c.slug}\n\nKdyby vás ordinace nemohla přijmout: zubaře vám musí zajistit vaše zdravotní pojišťovna. Žádost jí za vás můžu připravit a odeslat: ${siteUrl()}/zubar-na-pojistovnu\n\nzubnikliniky.cz`,
+    text: `Dobrý den,\n\nvaši poptávku pro ordinaci ${c.display_name} jsem přijal${sent ? ' a předal ji ordinaci' : (c.email ? ' a předám ji ordinaci' : ' a předám ji ordinaci, jakmile získám její kontakt')}. Ordinace se vám ozve na telefon ${phone} nebo e-mail. O přijetí rozhoduje vždy ordinace.\n\nPokud spěcháte, zkuste ordinaci zavolat přímo – kontakt najdete na ${siteUrl()}/zubar/${c.slug}${altText}${znpText}\n\nMartin Mucha\nzubnikliniky.cz`,
   });
-  return json({ ok: true, message: sent ? 'Hotovo, poptávku jsme poslali ordinaci. Potvrzení najdete v e-mailu.' : 'Hotovo, poptávku jsme přijali a předáme ji ordinaci. Potvrzení najdete v e-mailu.' });
+  return json({
+    ok: true,
+    message: sent ? 'Hotovo, poptávku jsem poslal ordinaci. Potvrzení najdete v e-mailu.' : c.email ? 'Hotovo, poptávku jsem přijal a předám ji ordinaci. Potvrzení najdete v e-mailu.' : 'Hotovo, poptávku jsem přijal. Ordinace bohužel nemá zveřejněný e-mail – předám ji, jakmile kontakt získám. Potvrzení najdete v e-mailu.',
+    alternatives: alts.length ? { title: sent ? 'Pro jistotu: tyto ordinace v okolí nedávno potvrdily, že berou nové pacienty' : 'Mezitím zkuste ordinace v okolí, které nedávno potvrdily, že berou nové pacienty', items: alts } : null,
+    cta: hyg ? null : { text: sent ? 'Ordinace vás nemůže přijmout? Zubaře vám musí zajistit pojišťovna – žádost za vás připravím a odešlu.' : 'Nechcete čekat? Zubaře vám musí zajistit pojišťovna – žádost za vás připravím a odešlu.', label: 'Zajistit zubaře přes pojišťovnu – 199 Kč', url: '/zubar-na-pojistovnu?utm_source=zubnikliniky&utm_medium=poptavka' + (sent ? '' : '-bez-kontaktu') },
+  });
 });

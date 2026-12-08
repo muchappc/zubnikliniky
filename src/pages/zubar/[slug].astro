@@ -152,7 +152,7 @@ const titleStatus = c.accepts_new === 'ano' ? ' – bere nové pacienty' : c.acc
                 ? 'Poptávku pošleme přímo ordinaci. Ozve se vám telefonicky nebo e-mailem.'
                 : 'Napište, co potřebujete. Poptávku předáme ordinaci a dáme vám vědět, jak odpověděla.'}
             </p>
-            <form data-api="/api/inquiry" class="panel" data-ok="Hotovo, poptávku jsme přijali. Potvrzení najdete v e-mailu.">
+            <form data-api="/api/inquiry" class="panel" data-ok="Hotovo, poptávku jsem přijal. Potvrzení najdete v e-mailu.">
               <input type="hidden" name="clinic_id" value={c.id} />
               <Honeypot />
               <div class="field-row">
