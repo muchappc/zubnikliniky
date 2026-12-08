@@ -32,7 +32,8 @@ function toClinic(r) {
     legal_name: legal,
     display_name: displayName(legal),
     categories: cats,
-    is_clinic: /klinik|clinic|centrum|poliklinik|nemocnic/i.test(legal) || cats.length >= 3 || obory.length > dental.length + 3,
+    // Štítek „Klinika“ jen u těch, kdo se tak sami jmenují (poliklinika ani nemocnice klinikou nejsou).
+    is_clinic: /(?<!poli)klinik|clinic/i.test(legal),
     obory_raw: (dental.length ? dental : obory).map((o) => o.charAt(0).toLowerCase() + o.slice(1)).join(', '),
     street,
     zip: formatZip(r.ZZ_PSC),

@@ -11,9 +11,21 @@ function titleWord(w) {
   return w.split('-').map((p) => p.charAt(0).toLocaleUpperCase('cs') + p.slice(1).toLocaleLowerCase('cs')).join('-');
 }
 
+// Právní forma kdekoli v názvu (s.r.o., a.s., …) nebo příspěvková organizace.
+const LEGAL_ANY = /(?<!\p{L})(s\.\s?r\.\s?o\.|spol\.\s?s\s?r\.\s?o\.|a\.\s?s\.|v\.\s?o\.\s?s\.|z\.\s?ú\.|o\.\s?p\.\s?s\.)|příspěvková organizace/iu;
+
 // Z právního názvu udělá čitelný zobrazovaný název.
+// Firmy a organizace (s právní formou) zobrazujeme přesně podle obchodního rejstříku –
+// jen bez popisu zařízení za čárkou ("Firma s.r.o., praktický zubní lékař" → "Firma s.r.o.").
+// Velikost písmen ani právní formu neměníme. Upravujeme jen jména fyzických osob.
 export function displayName(legal) {
   let s = String(legal || '').replace(/\s+/g, ' ').trim();
+  if (LEGAL_ANY.test(s)) {
+    s = s.replace(/^(.*?(?<!\p{L})(?:s\.\s?r\.\s?o\.|spol\.\s?s\s?r\.\s?o\.|a\.\s?s\.|v\.\s?o\.\s?s\.|z\.\s?ú\.|o\.\s?p\.\s?s\.))\s*,.*$/iu, '$1');
+    s = s.replace(/^(.*?,\s*(?:státní )?příspěvková organizace)\s*,.*$/iu, '$1');
+    s = s.replace(/^(MUDr\.|MDDr\.)(?=[^\s,])/, '$1 ');
+    return s.replace(/,\s*$/, '').trim();
+  }
   // "..., příspěvková organizace, LPS dos., ..." → uříznout za organizací
   s = s.replace(/,\s*(příspěvková organizace|státní příspěvková organizace).*$/i, '');
   // "Firma s.r.o., praktický lékař stomatolog" → "Firma s.r.o."
