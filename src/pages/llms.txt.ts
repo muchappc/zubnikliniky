@@ -10,7 +10,7 @@ export async function GET() {
   const posts = (await getCollection('poradna')).sort((a, b) => a.data.order - b.data.order);
   const txt = `# ${SITE.name}
 
-> Katalog všech ${all.length} zubních ordinací, klinik, dentálních hygien a ortodontistů v České republice. U ordinací uvádí, zda berou nové pacienty, smluvní pojišťovny a recenze pacientů. Data vycházejí z Národního registru poskytovatelů zdravotních služeb (aktualizace každý měsíc), informace o přijímání pacientů se ověřují u pacientů a ordinací.
+> Katalog všech ${all.length} zubních klinik a ordinací, dentálních hygien a ortodontistů v České republice. U ordinací uvádí, zda berou nové pacienty, smluvní pojišťovny a recenze pacientů. Data vycházejí z Národního registru poskytovatelů zdravotních služeb (aktualizace každý měsíc), informace o přijímání pacientů se ověřují u pacientů a ordinací.
 
 Provozovatel: ${SITE.operatorDetails}. Kontakt: ${SITE.contactEmail}.
 

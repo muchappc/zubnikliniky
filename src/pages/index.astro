@@ -25,14 +25,14 @@ import { getCollection } from 'astro:content';
 const posts = (await getCollection('poradna')).sort((a, b) => a.data.order - b.data.order);
 ---
 <Layout
-  title="Zubaři, zubní kliniky a dentální hygiena v celé ČR – kdo bere nové pacienty"
-  description={`Přehled ${total} zubních ordinací, klinik a dentálních hygien v České republice. Zjistěte, kdo bere nové pacienty a na jaké pojišťovny, a přečtěte si recenze.`}
+  title="Zubaři – zubní kliniky a ordinace a dentální hygiena v celé ČR – kdo bere nové pacienty"
+  description={`Přehled ${total} zubních klinik a ordinací a dentálních hygien v České republice. Zjistěte, kdo bere nové pacienty a na jaké pojišťovny, a přečtěte si recenze.`}
   jsonLd={ld}>
   <section class="hero">
     <div class="wrap hero-grid">
       <div>
         <h1>Najděte zubaře, který vás opravdu vezme.</h1>
-        <p class="lead">{total.toLocaleString('cs-CZ')} zubních ordinací, klinik a dentálních hygien v celé České republice. Ke každé doplňujeme, jestli bere nové pacienty a se kterými pojišťovnami má smlouvu.</p>
+        <p class="lead">{total.toLocaleString('cs-CZ')} zubních klinik a ordinací a dentálních hygien v celé České republice. Ke každé doplňujeme, jestli bere nové pacienty a se kterými pojišťovnami má smlouvu.</p>
         <form class="search panel" action="/hledat" method="get" id="hero-search">
           <div class="field" style="margin-bottom:14px">
             <label for="s-q">Ordinace, lékař nebo město</label>
