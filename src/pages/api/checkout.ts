@@ -16,7 +16,7 @@ export const POST = handler(async (b) => {
   if (running?.length) throw new HttpError(409, 'Tato ordinace už prémiový profil má. Pro změnu platby mi napište na leady@zubnikliniky.cz.');
 
   const p = PLANS[plan];
-  const meta = { clinic_id: clinic.id, clinic_slug: clinic.slug, plan };
+  const meta = { clinic_id: clinic.id, clinic_slug: clinic.slug, plan, ...(b.news ? { news: '1' } : {}) };
   const session = await stripe().checkout.sessions.create({
     mode: 'subscription',
     locale: 'cs',

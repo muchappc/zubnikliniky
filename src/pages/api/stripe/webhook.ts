@@ -5,6 +5,7 @@ import type Stripe from 'stripe';
 import { db, sendMail, adminEmail, siteUrl, triggerRebuild } from '../../../lib/server';
 import { stripe, webhookSecret, periodEnd, isActiveStatus, PLANS, isPlan } from '../../../lib/stripe';
 import { processZnpSession } from '../../../lib/znp-server';
+import { subscribeClinicNews } from '../../../lib/newsletter';
 export const prerender = false;
 
 const text = (s: string, status = 200) => new Response(s, { status });
@@ -74,6 +75,12 @@ export const POST = async ({ request }: { request: Request }) => {
           subject: 'Prémiový profil je aktivní – zubnikliniky.cz',
           text: `Dobrý den,\n\nděkuji za objednávku prémiového profilu pro ${r.clinic?.display_name ?? 'vaši ordinaci'} (${plan}). Profil je aktivní a během několika minut se na webu zobrazí telefon, e-mail a odkaz na váš web.\n\nPošlete mi prosím odpovědí na tento e-mail krátký popis ordinace (3–5 vět) a až 5 fotografií (recepce, ordinace, budova, tým). Doplním je do profilu.\n\nPoptávky pacientů vám teď budou chodit rovnou do e-mailu ordinace. Pokud je chcete posílat na jinou adresu, dejte mi vědět.\n\nFakturu a potvrzení platby posílá Stripe zvlášť. Kartu změníte nebo předplatné zrušíte na ${siteUrl()}/pro-zubare/predplatne\n\nS pozdravem\nMartin Mucha\nzubnikliniky.cz`,
         });
+        if (mail && sub.metadata?.news === '1') { // zaškrtnuto v objednávce – potvrzuje se e-mailem
+          const cid = sub.metadata?.clinic_id;
+          const { data: c } = cid ? await db().from('clinics').select('display_name, city, okres, kraj').eq('id', cid).maybeSingle() : { data: null };
+          await subscribeClinicNews({ email: mail, clinicId: cid || null, clinicName: c ? `${c.display_name}, ${c.city}` : null, okres: c?.okres, kraj: c?.kraj, source: 'objednavka' })
+            .catch((e) => console.error('[novinky]', e));
+        }
         await triggerRebuild({ now: true });
         break;
       }

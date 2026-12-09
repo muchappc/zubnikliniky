@@ -1,6 +1,7 @@
 import { handler, json, db, getClinic, str, email, hash, sendMail, adminEmail, siteUrl, clinicLink, escapeHtml as h, HttpError } from '../../lib/server';
 import { INSURER_BY_CODE } from '../../lib/taxonomy.mjs';
 import { nearbyAccepting, altLines, ZNP_URL } from '../../lib/inquiries';
+import { newsSignupUrl, newsInviteText, newsInviteHtml } from '../../lib/newsletter';
 export const prerender = false;
 
 export const TYPES: Record<string, string> = {
@@ -13,11 +14,12 @@ const SHORT: Record<string, string> = {
 };
 
 // E-mail ordinaci s poptávkou, tlačítky pro potvrzení stavu a možností odhlášení.
-export function clinicMail(c: { id: string; slug: string; display_name: string }, p: { name: string; phone: string; mail: string; typeKey: string; ins: string; message: string; sentAt?: string }) {
+export function clinicMail(c: { id: string; slug: string; display_name: string; okres?: string | null }, p: { name: string; phone: string; mail: string; typeKey: string; ins: string; message: string; sentAt?: string }) {
   const type = TYPES[p.typeKey] ?? 'Jiné';
   const insShort = p.ins.split(' (')[0];
   const profile = `${siteUrl()}/zubar/${c.slug}`;
   const unsub = clinicLink(c.id, 'odhlasit');
+  const news = newsSignupUrl(c, 'poptavka');
   const subject = `Nový pacient: ${SHORT[p.typeKey] ?? 'dotaz'}${insShort && !insShort.startsWith('neuvedeno') ? ', ' + insShort : ''} – ${p.name}`;
   const rows: [string, string][] = [['Jméno', p.name], ['Telefon', p.phone], ['E-mail', p.mail], ['Zájem o', type], ['Pojišťovna', p.ins], ...(p.sentAt ? [['Odesláno pacientem', new Date(p.sentAt).toLocaleString('cs-CZ', { timeZone: 'Europe/Prague', day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })] as [string, string]] : [])];
 
@@ -40,6 +42,8 @@ Pokud nové pacienty nepřijímáte, budu rád, když to pacientovi krátce nap�
 S pozdravem
 zubnikliniky.cz – Martin Mucha
 
+${newsInviteText(news)}
+
 ---
 E-mail jste dostali, protože pacient vyplnil poptávku na profilu vaší ordinace a souhlasil s předáním údajů. Profil a úprava údajů: ${profile}
 Nechcete poptávky dostávat? ${unsub}`;
@@ -56,6 +60,7 @@ ${p.message ? `<p style="background:#f2f8f8;border-left:3px solid #00bec1;paddin
 <p style="margin:0 0 14px">${btn(clinicLink(c.id, 'ano'), 'Ano, beru', true)}${btn(clinicLink(c.id, 'omezene'), 'Jen omezeně')}${btn(clinicLink(c.id, 'ne'), 'Ne, neberu')}</p>
 <p>Pokud nové pacienty nepřijímáte, budu rád, když to pacientovi krátce napíšete, ať zbytečně nečeká.</p>
 <p>S pozdravem<br>zubnikliniky.cz – Martin Mucha</p>
+${newsInviteHtml(news)}
 <p style="margin-top:26px;padding-top:12px;border-top:1px solid #d5e4e5;font-size:12px;color:#6b8a90">E-mail jste dostali, protože pacient vyplnil poptávku na <a href="${h(profile)}" style="color:#6b8a90">profilu vaší ordinace</a> a souhlasil s předáním údajů. Na profilu si můžete zdarma upravit údaje. Nechcete poptávky dostávat? <a href="${h(unsub)}" style="color:#6b8a90">Odhlásit</a>.</p>
 </div>`;
   return { subject, text, html, headers: { 'List-Unsubscribe': `<${unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } };

@@ -4,13 +4,14 @@
 import Layout from '../../layouts/Layout.astro';
 import ApiForms from '../../components/ApiForms.astro';
 import { db, verifyClinicLink, clinicLink, sendMail, adminEmail, triggerRebuild, siteUrl, type ClinicAction } from '../../lib/server';
+import { subscribeClinicNews } from '../../lib/newsletter';
 export const prerender = false;
 
 const u = Astro.url;
 const action = verifyClinicLink(u.searchParams.get('c'), u.searchParams.get('a'), u.searchParams.get('t'));
 let clinic: any = null;
 if (action) {
-  const { data } = await db().from('clinics').select('id, slug, display_name, email, web, premium, accepts_new, inquiry_optout, city, kraj').eq('id', u.searchParams.get('c')).maybeSingle();
+  const { data } = await db().from('clinics').select('id, slug, display_name, email, web, premium, accepts_new, inquiry_optout, city, okres, kraj').eq('id', u.searchParams.get('c')).maybeSingle();
   clinic = data;
 }
 const LABEL: Record<ClinicAction, string> = { ano: 'Ano, beru nové pacienty', omezene: 'Nové pacienty beru jen omezeně', ne: 'Nové pacienty teď neberu', odhlasit: 'Nechci dostávat poptávky z webu', stop: 'Nechci dostávat další e-maily' };
@@ -33,11 +34,16 @@ if (clinic && Astro.request.method === 'POST') {
       ...(form.get('group') && (action === 'ano' || action === 'omezene') ? { group_post_consent_at: new Date().toISOString() } : {}),
     }).eq('id', clinic.id);
     if (clinic.accepts_new !== action) await triggerRebuild();
+    // Odkaz přišel do schránky ordinace, e-mail je tedy ověřený – odběr se potvrzuje rovnou.
+    if (form.get('news') && clinic.email) await subscribeClinicNews({
+      email: clinic.email, clinicId: clinic.id, clinicName: `${clinic.display_name}, ${clinic.city}`,
+      okres: clinic.okres, kraj: clinic.kraj, source: 'potvrzeni', confirmed: true,
+    }).catch((e) => console.error('[novinky]', e));
   }
   if (adminEmail().length) await sendMail({
     to: adminEmail(),
     subject: `[ordinace] ${clinic.display_name}: ${LABEL[action!]}`,
-    text: `${clinic.display_name}, ${clinic.city}\nPotvrdila: ${LABEL[action!]}${note ? `\nPoznámka: ${note}` : ''}${form.get('offer') ? '\nChce e-mailem nabídku: ANO' : ''}${form.get('group') ? '\nChce zveřejnit ve FB skupině: ANO' : ''}\nPředchozí stav: ${clinic.accepts_new ?? 'neověřeno'}\n\nProfil: ${siteUrl()}/zubar/${clinic.slug}\nWeb ordinace: ${clinic.web || '— nemá'}\nPrémium: ${clinic.premium ? 'ano' : 'ne'}`,
+    text: `${clinic.display_name}, ${clinic.city}\nPotvrdila: ${LABEL[action!]}${note ? `\nPoznámka: ${note}` : ''}${form.get('offer') ? '\nChce e-mailem nabídku: ANO' : ''}${form.get('group') ? '\nChce zveřejnit ve FB skupině: ANO' : ''}${form.get('news') ? '\nOdebírá měsíční přehled: ANO' : ''}\nPředchozí stav: ${clinic.accepts_new ?? 'neověřeno'}\n\nProfil: ${siteUrl()}/zubar/${clinic.slug}\nWeb ordinace: ${clinic.web || '— nemá'}\nPrémium: ${clinic.premium ? 'ano' : 'ne'}`,
   });
   groupWanted = !!form.get('group') && (action === 'ano' || action === 'omezene');
   done = true;
@@ -86,6 +92,7 @@ const noWeb = clinic && !clinic.web;
                     <label class="chk small" style="display:flex;gap:8px;align-items:flex-start;margin:10px 0 0"><input type="checkbox" name="offer" value="1" style="width:auto;margin-top:3px" /> <span>Ano, pošlete mi e-mailem krátkou nabídku (jednou, nic dalšího chodit nebude)</span></label>
                   </div>
                 )}
+                {clinic.email && <label class="chk small news" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" name="news" value="1" style="width:auto;margin-top:3px" /> <span><strong>Zdarma jednou měsíčně:</strong> kolik pacientů hledá zubaře v okrese {clinic.okres || 'vaší ordinace'}, nově otevřené ordinace v okolí a zubařská inzerce. Přehled může obsahovat i nabídky dodavatelů pro ordinace, odhlásit se můžete kdykoli.</span></label>}
               </>
             )}
             <button class="btn" type="submit">{action === 'stop' ? 'Ano, nechci další e-maily' : action === 'odhlasit' ? 'Ano, odhlásit poptávky' : BTN[action!]}</button>
@@ -169,6 +176,7 @@ const noWeb = clinic && !clinic.web;
   .confirm { padding: 26px 28px; }
   .confirm h1 { font-size: 1.6rem; margin: 4px 0 14px; }
   .confirm.ok { border-color: #b3e6e7; background: linear-gradient(135deg, #eefafa, #fff); }
+  .confirm .news { margin: 0 0 16px; }
   .confirm .big { font-size: 1.2rem; font-weight: 650; margin: 0 0 14px; }
   .confirm label { display: block; margin-bottom: 14px; }
   .confirm input { width: 100%; margin-top: 4px; }

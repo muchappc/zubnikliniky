@@ -1,0 +1,80 @@
+---
+// Přihlášení k měsíčnímu přehledu pro ordinace. Odkazy z e-mailů ordinacím předvyplní ordinaci a okres (?ordinace=…&okres=…).
+import Layout from '../../layouts/Layout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import ApiForms from '../../components/ApiForms.astro';
+import Honeypot from '../../components/Honeypot.astro';
+import { getClinics } from '../../lib/data';
+import { KRAJE } from '../../lib/taxonomy.mjs';
+
+const clinics = await getClinics();
+const byKraj = new Map<string, Set<string>>();
+for (const c of clinics) {
+  if (!c.okres) continue;
+  if (!byKraj.has(c.kraj)) byKraj.set(c.kraj, new Set());
+  byKraj.get(c.kraj)!.add(c.okres);
+}
+const groups = KRAJE.filter((k) => byKraj.has(k.name)).map((k) => ({ kraj: k.name, okresy: [...byKraj.get(k.name)!].sort((a, b) => a.localeCompare(b, 'cs')) }));
+---
+<Layout title="Měsíční přehled pro zubní ordinace" description="Zdarma jednou měsíčně: kolik pacientů hledá zubaře ve vašem okrese, nově otevřené ordinace v okolí, zubařská inzerce a novinky z oboru.">
+  <Breadcrumbs items={[{ name: 'Pro zubaře', href: '/pro-zubare' }, { name: 'Měsíční přehled' }]} />
+  <section class="section" style="padding-top:20px">
+    <div class="wrap" style="max-width:760px">
+      <h1>Kolik pacientů hledá zubaře ve vašem okrese?</h1>
+      <p class="lead">Jednou měsíčně vám pošlu krátký přehled z dat zubnikliniky.cz a z registru poskytovatelů. Je to zdarma a zabere to dvě minuty čtení.</p>
+
+      <div class="panel what">
+        <h2>Co v přehledu bude</h2>
+        <ul>
+          <li><strong>Poptávka pacientů ve vašem okrese:</strong> kolik lidí hledalo zubaře, o jaké ošetření a pojišťovny šlo nejčastěji a kolik ordinací v okolí bere nové pacienty.</li>
+          <li><strong>Nově otevřené ordinace</strong> ve vašem kraji podle Národního registru poskytovatelů.</li>
+          <li><strong>Souhrn zubařské inzerce:</strong> nabídky práce, prodej a převzetí ordinací, vybavení na prodej.</li>
+          <li><strong>Novinky z oboru</strong> stručně, bez zbytečného čtení.</li>
+        </ul>
+      </div>
+
+      <form class="panel signup" id="novinky" data-api="/api/novinky">
+        <Honeypot />
+        <input type="hidden" name="source" value="web" />
+        <div class="field"><label for="nv-email">E-mail ordinace</label><input id="nv-email" name="email" type="email" required autocomplete="email" data-hide-on-ok /></div>
+        <div class="field-row" data-hide-on-ok>
+          <div class="field">
+            <label for="nv-okres">Okres</label>
+            <select id="nv-okres" name="okres" required>
+              <option value="">Vyberte okres</option>
+              {groups.map((g) => (
+                <optgroup label={g.kraj}>{g.okresy.map((o) => <option value={o}>{o}</option>)}</optgroup>
+              ))}
+            </select>
+          </div>
+          <div class="field"><label for="nv-name">Ordinace (nepovinné)</label><input id="nv-name" name="clinic_name" maxlength="200" placeholder="Název nebo jméno lékaře" /></div>
+        </div>
+        <label class="check field" data-hide-on-ok><input type="checkbox" name="consent" value="1" required /> <span>Chci jednou měsíčně dostávat přehled pro ordinace. Přehled může obsahovat i nabídky vybraných dodavatelů pro zubní ordinace. Odhlásit se můžu kdykoli jedním kliknutím. <a href="/soukromi#novinky">Zpracování údajů</a></span></label>
+        <button class="btn" type="submit" data-hide-on-ok>Chci přehled zdarma</button>
+      </form>
+
+      <div class="panel" style="margin-top:24px">
+        <strong>Kdo vám bude psát</strong>
+        <p style="margin:6px 0 0">Provozuji katalog zubnikliniky.cz a spravuji facebookové skupiny „Hledám zubaře“ ve všech krajích. Ta ostravská má přes 34 000 členů. Vidím tedy, kde a jak lidé zubaře hledají, a o tohle se s ordinacemi rád podělím. – Ing. Martin Mucha</p>
+      </div>
+    </div>
+  </section>
+  <ApiForms />
+</Layout>
+<script>
+  // Předvyplnění z odkazu v e-mailu.
+  const p = new URLSearchParams(location.search);
+  const f = document.getElementById('novinky') as HTMLFormElement;
+  const set = (name: string, v: string | null) => { const el = f.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement | null; if (el && v) el.value = v.slice(0, 200); };
+  set('clinic_name', p.get('ordinace'));
+  const okres = p.get('okres');
+  if (okres) { const sel = f.elements.namedItem('okres') as HTMLSelectElement; if ([...sel.options].some((o) => o.value === okres)) sel.value = okres; }
+  const z = p.get('z');
+  if (z && /^[a-z0-9-]{1,40}$/.test(z)) set('source', z);
+</script>
+<style>
+  .what h2 { font-size: 1.2rem; margin: 0 0 8px; }
+  .what ul { margin: 0; padding-left: 1.1em; display: grid; gap: 8px; }
+  .signup { margin-top: 24px; }
+  .signup select { width: 100%; }
+</style>

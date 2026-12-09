@@ -1,0 +1,30 @@
+---
+// Odhlášení přehledu pro ordinace. GET zobrazí tlačítko, odhlásí až POST
+// (i odhlášení jedním kliknutím z poštovního programu: List-Unsubscribe-Post).
+import Page from '../../../components/Page.astro';
+import { db } from '../../../lib/server';
+export const prerender = false;
+
+const t = Astro.url.searchParams.get('t') ?? '';
+let row: any = null;
+if (/^[A-Za-z0-9_-]{20,64}$/.test(t)) {
+  const { data } = await db().from('clinic_newsletter').select('id, email, unsubscribed_at').eq('token', t).maybeSingle();
+  row = data;
+}
+let done = !!row?.unsubscribed_at;
+if (row && Astro.request.method === 'POST') {
+  if (!done) await db().from('clinic_newsletter').update({ unsubscribed_at: new Date().toISOString() }).eq('id', row.id);
+  done = true;
+}
+---
+<Page title="Odhlášení přehledu pro ordinace" description="Odhlášení měsíčního přehledu pro zubní ordinace." noindex>
+  {!row && (<><h1>Odkaz nefunguje</h1><p>Odkaz je neplatný nebo neúplný. Napište mi prosím na <a href="mailto:leady@zubnikliniky.cz">leady@zubnikliniky.cz</a> a odhlásím vás ručně.</p></>)}
+  {row && !done && (
+    <>
+      <h1>Odhlásit přehled pro ordinace?</h1>
+      <p>Na <strong>{row.email}</strong> vám přehled přestanu posílat.</p>
+      <form method="post"><button class="btn" type="submit">Ano, odhlásit</button></form>
+    </>
+  )}
+  {row && done && (<><h1>Hotovo, odhlášeno.</h1><p>Přehled vám už posílat nebudu. Kdybyste si to rozmysleli, <a href="/pro-zubare/novinky">přihlásit se můžete znovu</a>.</p></>)}
+</Page>

@@ -6,7 +6,7 @@ import { clinicMail } from '../pages/api/inquiry';
 export async function forwardInquiry(inquiryId: string): Promise<{ ok: boolean; message: string }> {
   const { data: q } = await db().from('inquiries').select('*').eq('id', inquiryId).maybeSingle();
   if (!q) return { ok: false, message: 'Poptávka nenalezena.' };
-  const { data: c } = await db().from('clinics').select('id, slug, display_name, email').eq('id', q.clinic_id).maybeSingle();
+  const { data: c } = await db().from('clinics').select('id, slug, display_name, email, okres').eq('id', q.clinic_id).maybeSingle();
   if (!c?.email) return { ok: false, message: 'Ordinace nemá vyplněný e-mail.' };
   const ins = INSURER_BY_CODE[q.insurer] ? `${INSURER_BY_CODE[q.insurer].short} (${q.insurer})` : 'neuvedeno / samoplátce';
   const m = clinicMail(c, { name: q.name, phone: q.phone, mail: q.email, typeKey: q.patient_type, ins, message: q.message ?? '', sentAt: q.created_at });

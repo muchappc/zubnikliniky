@@ -58,6 +58,7 @@ import { SITE } from '../lib/site';
             <label class="plan"><input type="radio" name="plan" value="rocni" /> <span><strong>{SITE.premiumPriceYear}</strong><br /><span class="small muted">2 měsíce zdarma, strhává se jednou ročně</span></span></label>
           </fieldset>
           <div class="field"><label for="or-email">E-mail pro faktury a správu předplatného</label><input id="or-email" name="email" type="email" required autocomplete="email" /></div>
+          <label class="check field"><input type="checkbox" name="news" value="1" /> <span>Chci zdarma jednou měsíčně <a href="/pro-zubare/novinky" target="_blank">přehled pro ordinace</a> (poptávka pacientů v okrese, nové ordinace, inzerce; může obsahovat nabídky dodavatelů). Nepovinné, odhlásit se můžu kdykoli.</span></label>
           <label class="check field"><input type="checkbox" name="terms" required /> <span>Souhlasím s <a href="/podminky#predplatne">podmínkami předplatného</a> a s tím, že platba se bude automaticky opakovat, dokud předplatné nezruším.</span></label>
           <button class="btn" type="submit">Pokračovat k platbě kartou →</button>
           <p class="small muted" style="margin:12px 0 0">Ceny jsou konečné, provozovatel není plátce DPH. Fakturu vystaví Stripe automaticky. Už předplatné máte? <a href="/pro-zubare/predplatne">Změna karty nebo zrušení</a>.</p>
@@ -75,6 +76,15 @@ import { SITE } from '../lib/site';
           <a class="btn" href="/pro-zubare/pripadova-studie">Prohlédnout případovou studii →</a>
           <a class="btn btn-ghost" href="/pro-zubare/pripadova-studie#formular">Chci nabídku na marketing</a>
         </div>
+      </aside>
+
+      <aside class="panel news-teaser" aria-labelledby="news-h">
+        <div>
+          <p class="eyebrow small">Zdarma jednou měsíčně</p>
+          <h2 id="news-h">Kolik pacientů hledá zubaře ve vašem okrese?</h2>
+          <p style="margin:0">Pošlu vám krátký přehled z dat zubnikliniky.cz: poptávka pacientů ve vašem okrese, nově otevřené ordinace v kraji, zubařská inzerce a novinky z oboru.</p>
+        </div>
+        <a class="btn" href="/pro-zubare/novinky">Chci přehled zdarma →</a>
       </aside>
 
       <h2 style="margin-top:48px" id="formular">Upravit údaje nebo objednat prémiový profil</h2>
@@ -122,8 +132,11 @@ import { SITE } from '../lib/site';
   .tier li { margin-bottom: 8px; }
   .marketing { margin-top: 40px; display: grid; gap: 20px; align-items: center; border-color: #b3e6e7; background: linear-gradient(135deg, #eefafa, #fff); }
   @media (min-width: 800px) { .marketing { grid-template-columns: 1fr auto; } }
+  .news-teaser { margin-top: 24px; display: flex; gap: 18px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .news-teaser > div { flex: 1 1 380px; }
+  .news-teaser h2 { font-size: 1.25rem; margin: 2px 0 6px; }
   .marketing h2 { font-size: 1.35rem; margin: 2px 0 8px; }
-  .marketing .eyebrow { text-transform: uppercase; letter-spacing: .06em; font-weight: 650; color: var(--accent-ink); margin: 0; }
+  .marketing .eyebrow, .news-teaser .eyebrow { text-transform: uppercase; letter-spacing: .06em; font-weight: 650; color: var(--accent-ink); margin: 0; }
   .mkt-cta { display: flex; flex-direction: column; gap: 10px; }
   .order { margin-top: 40px; scroll-margin-top: 20px; }
   .order h2 { font-size: 1.35rem; }

@@ -1,0 +1,38 @@
+---
+// Potvrzení odběru přehledu pro ordinace. GET jen zobrazí tlačítko (odkazy otevírají i antivirové skenery), potvrdí se až POST.
+import Page from '../../../components/Page.astro';
+import { db, sendMail, adminEmail } from '../../../lib/server';
+import { newsWelcome } from '../../../lib/newsletter';
+export const prerender = false;
+
+const t = Astro.url.searchParams.get('t') ?? '';
+let row: any = null;
+if (/^[A-Za-z0-9_-]{20,64}$/.test(t)) {
+  const { data } = await db().from('clinic_newsletter').select('id, email, clinic_name, okres, confirmed_at, unsubscribed_at').eq('token', t).maybeSingle();
+  row = data;
+}
+let done = !!row && !!row.confirmed_at && !row.unsubscribed_at;
+if (row && !done && Astro.request.method === 'POST') {
+  await db().from('clinic_newsletter').update({ confirmed_at: new Date().toISOString(), unsubscribed_at: null }).eq('id', row.id);
+  await newsWelcome(row.email, t);
+  if (adminEmail().length) await sendMail({ to: adminEmail(), subject: `[novinky] nový odběratel: ${row.clinic_name || row.email}`, text: `${row.email}\nOrdinace: ${row.clinic_name || '—'}\nOkres: ${row.okres || '—'}` });
+  done = true;
+}
+---
+<Page title="Potvrzení odběru přehledu pro ordinace" description="Potvrzení odběru měsíčního přehledu pro zubní ordinace." noindex>
+  {!row && (<><h1>Odkaz nefunguje</h1><p>Odkaz je neplatný nebo neúplný. Zkuste ho prosím zkopírovat z e-mailu celý, nebo se <a href="/pro-zubare/novinky">přihlaste znovu</a>.</p></>)}
+  {row && !done && (
+    <>
+      <h1>Potvrďte prosím odběr</h1>
+      <p>Jednou měsíčně vám na <strong>{row.email}</strong> pošlu přehled pro zubní ordinace{row.okres ? ` (okres ${row.okres})` : ''}.</p>
+      <form method="post"><button class="btn" type="submit">Ano, chci přehled</button></form>
+    </>
+  )}
+  {row && done && (
+    <>
+      <h1>Děkuji, odběr je potvrzený.</h1>
+      <p>První přehled vám přijde na začátku příštího měsíce. Kdybyste v něm chtěli něco dalšího, stačí odpovědět na kterýkoli e-mail ode mě.</p>
+      <p><a href="/pro-zubare">Zpět na stránku pro zubaře</a></p>
+    </>
+  )}
+</Page>
