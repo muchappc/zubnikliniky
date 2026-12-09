@@ -5,10 +5,22 @@ import { db, sendMail, adminEmail, siteUrl, clinicLink, escapeHtml as h } from '
 export const prerender = false;
 const env = (k: string) => process.env[k] ?? (import.meta.env as any)[k] ?? '';
 const FROM = 'Martin Mucha – zubnikliniky.cz <martin@overeni.zubnikliniky.cz>';
-const KRAJ_ORDER = ['Moravskoslezský kraj', 'Zlínský kraj', 'Olomoucký kraj']; // nejdřív region, kde mě znají
+const KRAJ_ORDER = ['Moravskoslezský kraj', 'Zlínský kraj', 'Olomoucký kraj']; // při stejné poptávce nejdřív region, kde mě znají
+const DEMAND_DAYS = 60; // okno pro poptávky v okrese
+const VIEWS_DAYS = 14; // okno pro zobrazení profilu
+
+// Supabase vrací nejvýš 1000 řádků na dotaz – stránkovat, ať se dostane na všechny kandidáty.
+async function fetchAll<T>(q: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>) {
+  const all: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await q(from, from + 999);
+    if (error) throw new Error(error.message);
+    all.push(...(data ?? [])); if (!data || data.length < 1000) return all;
+  }
+}
 const perRun = (day: number) => (day < 2 ? 5 : day < 4 ? 10 : day < 7 ? 15 : 25); // × 9 běhů denně
 
-type C = { id: string; slug: string; display_name: string; street: string; city: string; email: string; accepts_new: string | null; kraj: string };
+type C = { id: string; slug: string; display_name: string; street: string; city: string; email: string; accepts_new: string | null; kraj: string; okres?: string };
 
 export function verifyMail(list: C[]) {
   const many = list.length > 1;
@@ -50,16 +62,42 @@ export const GET = async ({ request }: { request: Request }) => {
   if (!st?.verify_started_at || st.verify_paused) return Response.json({ skipped: 'paused' });
   const day = Math.floor((Date.now() - new Date(st.verify_started_at).getTime()) / 864e5);
   const n = perRun(day);
-  // kandidáti: seřadit podle kraje (nejdřív KRAJ_ORDER), seskupit podle e-mailu
-  const { data: cand, error } = await sb.from('clinics')
-    .select('id, slug, display_name, street, city, email, accepts_new, kraj')
-    .eq('hidden', false).eq('premium', false).eq('inquiry_optout', false).neq('email', '')
-    .is('verify_sent_at', null).is('mail_optout_at', null).not('accepts_new_by_clinic', 'is', true)
-    .limit(3000);
-  if (error) return new Response(error.message, { status: 500 });
+  // kandidáti seřazení podle poptávky: 1) ordinace, které už dostaly poptávku, 2) zobrazení profilu za 14 dní,
+  // 3) počet poptávek v okrese za 60 dní, 4) kraj (KRAJ_ORDER). Pak seskupit podle e-mailu.
+  const since = (d: number) => new Date(Date.now() - d * 864e5).toISOString();
+  let cand: C[], inq: { clinic_id: string | null; created_at: string }[], views: { clinic_id: string; count: number }[];
+  try {
+    [cand, inq, views] = await Promise.all([
+      fetchAll<C>((f, t) => sb.from('clinics')
+        .select('id, slug, display_name, street, city, email, accepts_new, kraj, okres')
+        .eq('hidden', false).eq('premium', false).eq('inquiry_optout', false).neq('email', '')
+        .is('verify_sent_at', null).is('mail_optout_at', null).not('accepts_new_by_clinic', 'is', true)
+        .order('id').range(f, t)),
+      fetchAll<{ clinic_id: string | null; created_at: string }>((f, t) => sb.from('inquiries').select('clinic_id, created_at').order('id').range(f, t)),
+      fetchAll<{ clinic_id: string; count: number }>((f, t) => sb.from('clinic_stats').select('clinic_id, count')
+        .eq('kind', 'view').gte('day', since(VIEWS_DAYS).slice(0, 10)).order('clinic_id').order('day').range(f, t)),
+    ]);
+  } catch (e) { return new Response((e as Error).message, { status: 500 }); }
+  const asked = new Set(inq.map((r) => r.clinic_id).filter(Boolean) as string[]);
+  const viewsBy = new Map<string, number>();
+  for (const r of views) viewsBy.set(r.clinic_id, (viewsBy.get(r.clinic_id) ?? 0) + r.count);
+  // okres poptávky dohledat i u ordinací, které už mezi kandidáty nejsou (ověřené, prémiové…)
+  const recentIds = [...new Set(inq.filter((r) => r.clinic_id && r.created_at >= since(DEMAND_DAYS)).map((r) => r.clinic_id as string))];
+  const okresOf = new Map<string, string>();
+  for (let i = 0; i < recentIds.length; i += 200) {
+    const { data } = await sb.from('clinics').select('id, okres').in('id', recentIds.slice(i, i + 200));
+    for (const r of data ?? []) okresOf.set(r.id, r.okres ?? '');
+  }
+  const demandOkres = new Map<string, number>();
+  for (const r of inq) {
+    const o = r.clinic_id && r.created_at >= since(DEMAND_DAYS) ? okresOf.get(r.clinic_id) : '';
+    if (o) demandOkres.set(o, (demandOkres.get(o) ?? 0) + 1);
+  }
   const rank = (k: string) => { const i = KRAJ_ORDER.indexOf(k); return i < 0 ? 99 : i; };
+  const key = (c: C) => [asked.has(c.id) ? 0 : 1, -(viewsBy.get(c.id) ?? 0), -(demandOkres.get(c.okres ?? '') ?? 0), rank(c.kraj)];
+  const cmp = (a: C, b: C) => { const x = key(a), y = key(b); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
   const groups = new Map<string, C[]>();
-  for (const c of (cand as C[]).sort((a, b) => rank(a.kraj) - rank(b.kraj))) {
+  for (const c of cand.sort(cmp)) {
     const key = c.email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(key)) continue;
     if (!groups.has(key)) groups.set(key, []);
