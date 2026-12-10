@@ -1,5 +1,5 @@
 // Sdílená logika pro dodatečné předání poptávky ordinaci a pro e-mail pacientovi, když ordinace nemá kontakt.
-import { db, sendMail, siteUrl, adminEmail } from './server';
+import { db, sendMail, siteUrl, adminEmail, inquiryFeedbackLink } from './server';
 import { INSURER_BY_CODE, slugify } from './taxonomy.mjs';
 import { clinicMail } from '../pages/api/inquiry';
 
@@ -51,7 +51,36 @@ zubnikliniky.cz`;
   return { ok: true, message: `Napsáno pacientovi ${q.email}` };
 }
 
-export type Alternative = { name: string; city: string; url: string; km: number; status: 'ano' | 'omezene' };
+// Zpětná vazba od pacienta: pár dní po předání se zeptám, jestli se ordinace ozvala.
+// Jeden e-mail na pacienta, i když psal víc ordinacím (každá ordinace má vlastní odkazy Ano / Ne).
+// Servisní zpráva k poptávce, kterou pacient sám odeslal – žádná nabídka v textu.
+export async function askPatientFeedback(mail: string, items: { id: string; clinic: string }[]): Promise<{ ok: boolean; message: string }> {
+  if (!mail || !items.length) return { ok: false, message: 'Chybí e-mail nebo poptávky.' };
+  const one = items.length === 1;
+  const lines = items.map((q) =>
+    `${one ? '' : `${q.clinic}\n`}  Ano, ozvali se: ${inquiryFeedbackLink(q.id, 'ano')}\n  Ne, neozvali se: ${inquiryFeedbackLink(q.id, 'ne')}`).join('\n\n');
+  const text = `Dobrý den,
+
+před pár dny jste přes zubnikliniky.cz poslali poptávku ${one ? `ordinaci ${items[0].clinic}` : `${items.length} ordinacím`}. Ozvala se vám ${one ? 'ordinace' : 'některá z nich'}?
+
+Stačí jedno kliknutí:
+
+${lines}
+
+Když se nikdo neozval, ukážu vám ordinace v okolí, které mi nedávno potvrdily, že berou nové pacienty. Vaše odpověď mi zároveň pomáhá zjistit, které ordinace na poptávky reagují.
+
+Na tento e-mail už nemusíte nic dalšího dělat. Další připomínky k této poptávce vám chodit nebudou.
+
+Martin Mucha
+zubnikliniky.cz`;
+  const sent = await sendMail({ to: mail, replyTo: adminEmail()[0], subject: one ? `Ozvala se vám ordinace ${items[0].clinic}?` : 'Ozvala se vám některá z ordinací?', text });
+  const ids = items.map((q) => q.id);
+  // Označím i při neúspěchu odeslání, ať se e-mail nezkouší každou hodinu dokola.
+  await db().from('inquiries').update({ feedback_asked_at: new Date().toISOString() }).in('id', ids);
+  return sent ? { ok: true, message: `Dotaz na zpětnou vazbu → ${mail} (${ids.length})` } : { ok: false, message: `Dotaz na zpětnou vazbu se nepodařilo odeslat → ${mail}` };
+}
+
+export type Alternative ={ name: string; city: string; url: string; km: number; status: 'ano' | 'omezene' };
 
 // Ordinace v okolí, které (ověřeně) berou nové pacienty – pro pacienta, jehož poptávka nemusí dojít.
 export async function nearbyAccepting(c: { id: string; lat: number | null; lng: number | null }, typeKey: string, limit = 3, maxKm = 40): Promise<Alternative[]> {

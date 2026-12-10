@@ -1,0 +1,101 @@
+---
+// Odpověď pacienta „Ozvala se vám ordinace?“ z odkazu v e-mailu (viz askPatientFeedback v lib/inquiries.ts).
+// GET jen zobrazí potvrzení (odkazy v e-mailech otevírají i antivirové skenery), uloží se až po kliknutí (POST).
+import Page from '../../components/Page.astro';
+import { db, verifyInquiryFeedback, inquiryFeedbackLink, sendMail, adminEmail, siteUrl } from '../../lib/server';
+import { nearbyAccepting, ZNP_URL, type Alternative } from '../../lib/inquiries';
+import { slugify } from '../../lib/taxonomy.mjs';
+export const prerender = false;
+
+const u = Astro.url;
+const id = u.searchParams.get('p');
+const answer = verifyInquiryFeedback(id, u.searchParams.get('a'), u.searchParams.get('t'));
+let q: any = null, c: any = null;
+if (answer) {
+  const { data } = await db().from('inquiries').select('id, clinic_id, email, patient_type, status, patient_feedback').eq('id', id).maybeSingle();
+  q = data;
+  if (q?.clinic_id) {
+    const { data: cl } = await db().from('clinics').select('id, slug, display_name, city, lat, lng').eq('id', q.clinic_id).maybeSingle();
+    c = cl;
+  }
+}
+let done = false;
+let alts: Alternative[] = [];
+if (q && c && Astro.request.method === 'POST') {
+  const now = new Date().toISOString();
+  await db().from('inquiries').update({
+    patient_feedback: answer, patient_feedback_at: now,
+    // „Ozvali se“ = vyřízeno; „neozvali“ nechávám otevřené, ať je to vidět v administraci.
+    ...(answer === 'ano' ? { status: 'done', handled_at: now } : {}),
+  }).eq('id', q.id);
+  if (q.patient_feedback !== answer && adminEmail().length) await sendMail({
+    to: adminEmail(),
+    subject: `[poptávka] ${c.display_name}: pacient ${answer === 'ano' ? 'potvrdil, že se ozvali' : 'píše, že se NEOZVALI'}`,
+    text: `Ordinace: ${c.display_name}, ${c.city}\nPacient: ${q.email}\nOdpověď: ${answer === 'ano' ? 'ordinace se ozvala' : 'ordinace se neozvala'}\n\nProfil: ${siteUrl()}/zubar/${c.slug}`,
+  });
+  if (answer === 'ne') alts = await nearbyAccepting(c, q.patient_type, 5).catch(() => []);
+  done = true;
+}
+const hyg = q?.patient_type === 'hygiena';
+const cityUrl = c ? `/mesto/${slugify(c.city)}` : '/mesta';
+---
+<Page title="Ozvala se vám ordinace? | zubnikliniky.cz" description="Zpětná vazba k poptávce na zubnikliniky.cz" noindex>
+  {!(q && c) && (
+    <>
+      <h1>Odkaz nefunguje</h1>
+      <p>Odkaz je neplatný nebo neúplný. Zkuste ho prosím zkopírovat z e-mailu celý, nebo mi napište na <a href="mailto:leady@zubnikliniky.cz">leady@zubnikliniky.cz</a>.</p>
+    </>
+  )}
+
+  {q && c && !done && (
+    <div class="panel fb">
+      <p class="eyebrow small">Vaše poptávka – {c.display_name}, {c.city}</p>
+      <h1>{answer === 'ano' ? 'Ordinace se vám ozvala?' : 'Ordinace se vám neozvala?'}</h1>
+      <form method="post">
+        <button class="btn" type="submit">{answer === 'ano' ? 'Ano, ozvali se mi' : 'Ne, neozvali se mi'}</button>
+      </form>
+      <p class="small muted">Jinak: <a href={inquiryFeedbackLink(q.id, answer === 'ano' ? 'ne' : 'ano')}>{answer === 'ano' ? 'Ne, neozvali se' : 'Ano, ozvali se'}</a></p>
+    </div>
+  )}
+
+  {q && c && done && answer === 'ano' && (
+    <div class="panel fb ok">
+      <h1>Děkuji, to rád slyším.</h1>
+      <p>Poptávku u ordinace {c.display_name} považuji za vyřízenou. Pokud chcete ostatním pomoct s výběrem, můžete ordinaci po návštěvě ohodnotit na jejím <a href={`/zubar/${c.slug}`}>profilu</a>.</p>
+    </div>
+  )}
+
+  {q && c && done && answer === 'ne' && (
+    <>
+      <div class="panel fb">
+        <h1>Děkuji, mrzí mě to.</h1>
+        <p>Poznamenal jsem si, že se ordinace {c.display_name} neozvala. Zkuste jí ještě zavolat – kontakt najdete na <a href={`/zubar/${c.slug}`}>profilu ordinace</a>. Mezitím tady máte další možnosti.</p>
+      </div>
+      {alts.length > 0 ? (
+        <>
+          <h2>Ordinace v okolí, které nedávno potvrdily, že berou nové pacienty</h2>
+          <ul class="alts">
+            {alts.map((a) => <li><a href={a.url}><strong>{a.name}</strong></a>, {a.city} <span class="muted small">({a.km} km, {a.status === 'ano' ? 'bere nové pacienty' : 'bere omezeně'})</span></li>)}
+          </ul>
+        </>
+      ) : (
+        <p>V nejbližším okolí zatím nemám ordinaci, která by mi nedávno potvrdila volnou kapacitu. Zkuste <a href={cityUrl}>další ordinace ve městě {c.city}</a> – ty ověřené jsou nahoře.</p>
+      )}
+      {!hyg && (
+        <div class="panel znp">
+          <p><strong>Nedaří se vám zubaře najít?</strong> Zajistit vám ho musí vaše zdravotní pojišťovna. Žádost za vás připravím a odešlu.</p>
+          <a class="btn" href={`${ZNP_URL()}?utm_source=zubnikliniky&utm_medium=poptavka-neozvali`}>Zajistit zubaře přes pojišťovnu – 199 Kč</a>
+        </div>
+      )}
+    </>
+  )}
+</Page>
+
+<style>
+  .fb { padding: 24px 26px; margin-bottom: 22px; }
+  .fb h1 { font-size: 1.6rem; margin: 4px 0 14px; }
+  .fb.ok { border-color: #b3e6e7; background: linear-gradient(135deg, #eefafa, #fff); }
+  .eyebrow { text-transform: uppercase; letter-spacing: .06em; font-weight: 650; color: var(--accent-ink); margin: 0; }
+  .alts { display: grid; gap: 8px; padding-left: 1.1em; }
+  .znp { padding: 18px 22px; margin-top: 22px; background: #f2f8f8; }
+</style>
