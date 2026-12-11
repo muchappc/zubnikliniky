@@ -45,7 +45,7 @@ resend.com → Domains → přidat `zubnikliniky.cz` → DNS záznamy (SPF/DKIM)
 5. Otevři `/admin`, zadej svůj e-mail, klikni na odkaz v e-mailu → jsi správce.
 
 ### 5. Seznam (Webmaster + IndexNow)
-1. search.seznam.cz/wmt → přihlásit se → přidat `https://www.zubnikliniky.cz` → zvolit ověření meta značkou a zkopírovat hodnotu `content`.
+1. reporter.seznam.cz/wm → přihlásit se → přidat `https://www.zubnikliniky.cz` → zvolit ověření meta značkou a zkopírovat hodnotu `content`. Pokud Seznam ukáže značku s jiným `name` než `seznam-wmt`, uprav ji v `src/layouts/Layout.astro`.
 2. Vercel → Environment Variables: `PUBLIC_SEZNAM_WMT` = ten kód, `INDEXNOW_KEY` = náhodný klíč (viz `.env.example`) → Redeploy.
 3. V Seznam Webmasteru kliknout na Ověřit a v sekci Sitemapy přidat `https://www.zubnikliniky.cz/sitemap-index.xml`.
 4. V Supabase SQL Editoru spustit `supabase/indexnow.sql` (sloupec `public_changed_at`, triggery, hodinová úloha).

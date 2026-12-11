@@ -18,7 +18,7 @@ const { title, description, noindex = false, jsonLd = [], ogType = 'website', im
 const canonical = new URL(Astro.url.pathname.replace(/\/$/, '') || '/', SITE.url).toString();
 const fullTitle = title.includes(SITE.name) ? title : `${title} | ${SITE.name}`;
 const ogImage = image ?? new URL('/og.png', SITE.url).toString();
-// Ověření webu v Seznam Webmasteru (search.seznam.cz/wmt) – kód z jeho „Ověření meta značkou“.
+// Ověření webu v Seznam Webmasteru (reporter.seznam.cz/wm) – kód z jeho „Ověření meta značkou“.
 const seznamWmt = import.meta.env.PUBLIC_SEZNAM_WMT;
 ---
 <!doctype html>
