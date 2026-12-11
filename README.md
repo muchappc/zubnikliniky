@@ -44,6 +44,14 @@ resend.com → Domains → přidat `zubnikliniky.cz` → DNS záznamy (SPF/DKIM)
    `CNAME www → cname.vercel-dns.com` a `A @ → 76.76.21.21` (přesné hodnoty ukáže Vercel).
 5. Otevři `/admin`, zadej svůj e-mail, klikni na odkaz v e-mailu → jsi správce.
 
+### 5. Seznam (Webmaster + IndexNow)
+1. search.seznam.cz/wmt → přihlásit se → přidat `https://www.zubnikliniky.cz` → zvolit ověření meta značkou a zkopírovat hodnotu `content`.
+2. Vercel → Environment Variables: `PUBLIC_SEZNAM_WMT` = ten kód, `INDEXNOW_KEY` = náhodný klíč (viz `.env.example`) → Redeploy.
+3. V Seznam Webmasteru kliknout na Ověřit a v sekci Sitemapy přidat `https://www.zubnikliniky.cz/sitemap-index.xml`.
+4. V Supabase SQL Editoru spustit `supabase/indexnow.sql` (sloupec `public_changed_at`, triggery, hodinová úloha).
+5. Jednorázově oznámit celý web: `INDEXNOW_KEY=... node scripts/indexnow-all.mjs --send`. Další změny (potvrzení ordinací,
+   recenze, úpravy profilů) posílá každou hodinu `/api/cron/indexnow`, vždy až po dokončeném buildu.
+
 ## Lokální vývoj
 ```bash
 npm run dev      # bez .env běží na zkušebních datech z data/clinics.json
