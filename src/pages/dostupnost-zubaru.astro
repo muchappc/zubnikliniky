@@ -1,0 +1,100 @@
+---
+// Index dostupnosti zubařů – podíl ordinací, které (ne)berou nové pacienty, podle krajů.
+// Zdroj: odpovědi ordinací na ověření (accepts_new + accepts_new_checked_at). Počítá se při buildu.
+import Page from '../components/Page.astro';
+import { getClinics } from '../lib/data';
+import { KRAJE } from '../lib/taxonomy.mjs';
+import { SITE } from '../lib/site';
+
+const MIN = 8; // od kolika odpovědí v kraji ukazuji procenta
+const all = (await getClinics()).filter((c) => c.accepts_new && c.accepts_new_checked_at);
+const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
+const sum = (list: typeof all) => {
+  const ano = list.filter((c) => c.accepts_new === 'ano').length;
+  const omez = list.filter((c) => c.accepts_new === 'omezene').length;
+  const ne = list.filter((c) => c.accepts_new === 'ne').length;
+  return { n: list.length, ano, omez, ne };
+};
+const total = sum(all);
+const rows = KRAJE.map((k: { name: string; loc: string; slug: string }) => ({ ...k, ...sum(all.filter((c) => c.kraj === k.name)) }))
+  .filter((r) => r.n > 0)
+  .sort((a, b) => b.n - a.n);
+const big = rows.filter((r) => r.n >= MIN);
+const last = all.map((c) => c.accepts_new_checked_at!).sort().at(-1);
+const asOf = new Date(last ?? Date.now()).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long', year: 'numeric' });
+const asOfIso = new Date(last ?? Date.now()).toISOString().slice(0, 10);
+const nePct = pct(total.ne, total.n);
+const title = 'Index dostupnosti zubařů – kolik ordinací bere nové pacienty';
+const description = `Průběžná data z odpovědí zubních ordinací: ${nePct} % z nich teď nové pacienty nebere. Přehled po krajích, metodika a data pro média.`;
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'Dataset',
+  name: 'Index dostupnosti zubařů v ČR',
+  description,
+  url: `${SITE.url}/dostupnost-zubaru`,
+  dateModified: asOfIso,
+  spatialCoverage: 'Česká republika',
+  creator: { '@type': 'Organization', name: SITE.name },
+  license: 'https://creativecommons.org/licenses/by/4.0/',
+};
+---
+<Page title={title} description={description} crumb="Index dostupnosti zubařů" noindex={total.n < 20}>
+  <script type="application/ld+json" set:html={JSON.stringify(ld)} />
+  <h1>Index dostupnosti zubařů</h1>
+  <p class="lead">Kolik zubních ordinací v Česku teď bere nové pacienty? Ptáme se přímo ordinací a jejich odpovědi tu průběžně sčítáme. Stav k {asOf}.</p>
+
+  <div class="kpis">
+    <div class="kpi"><strong>{nePct} %</strong><span>ordinací, které odpověděly, nové pacienty nebere</span></div>
+    <div class="kpi"><strong>{pct(total.ano, total.n)} %</strong><span>bere nové pacienty</span></div>
+    <div class="kpi"><strong>{pct(total.omez, total.n)} %</strong><span>bere omezeně (např. jen děti nebo s čekací dobou)</span></div>
+    <div class="kpi"><strong>{total.n}</strong><span>ověřených ordinací</span></div>
+  </div>
+
+  {big.length > 0 && (
+    <p>{big.map((r, i) => <>{i > 0 && (i === big.length - 1 ? ' a ' : ', ')}{i === 0 ? r.loc.charAt(0).toUpperCase() + r.loc.slice(1) : r.loc} nebere nové pacienty <strong>{pct(r.ne, r.n)} %</strong> ordinací ({r.ne} z {r.n})</>)}.</p>
+  )}
+
+  <h2>Po krajích</h2>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Kraj</th><th>Odpovědí</th><th>Bere</th><th>Omezeně</th><th>Nebere</th><th>Nebere (%)</th></tr></thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr>
+            <td><a href={`/kraj/${r.slug}`}>{r.name}</a></td>
+            <td>{r.n}</td><td>{r.ano}</td><td>{r.omez}</td><td>{r.ne}</td>
+            <td>{r.n >= MIN ? `${pct(r.ne, r.n)} %` : <span class="muted small">málo odpovědí</span>}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted">Procenta ukazujeme jen u krajů s alespoň {MIN} odpověďmi. U ostatních je vzorek zatím příliš malý.</p>
+
+  <h2>Jak data vznikají</h2>
+  <ul>
+    <li>Katalog obsahuje všechny zubní ordinace z Národního registru poskytovatelů zdravotních služeb.</li>
+    <li>Ordinacím postupně posíláme dotaz, zda teď berou nové pacienty. Odpověď dají jedním kliknutím a kdykoli ji mohou změnit.</li>
+    <li>Do indexu počítáme jen ordinace, u kterých máme ověřenou odpověď. Nejde o reprezentativní výběr: ověřování začalo v Moravskoslezském, Olomouckém a Zlínském kraji a postupně pokračuje do dalších krajů.</li>
+    <li>Index aktualizujeme průběžně, jak přicházejí nové odpovědi.</li>
+  </ul>
+
+  <h2>Hledáte zubaře?</h2>
+  <p>Ordinace, které podle svého vyjádření berou nové pacienty, najdete na stránkách <a href="/mesta">krajů a měst</a>. Když se vám zubaře najít nedaří, zajistit ho musí vaše zdravotní pojišťovna. Víc v článku <a href="/poradna/zubar-odmita-nove-pacienty">Zubař vás nechce zaregistrovat?</a></p>
+
+  <h2>Jste z ordinace?</h2>
+  <p>Stav své ordinace můžete kdykoli upravit na stránce <a href="/pro-zubare">Pro zubaře</a>. Každá odpověď zpřesní index a pomůže pacientům ve vašem okolí.</p>
+
+  <h2>Pro média</h2>
+  <p>Data můžete volně citovat s uvedením zdroje „zubnikliniky.cz“ a odkazem na tuto stránku. Podrobnější data za kraje a okresy rád pošlu: <a href={`mailto:${SITE.contactEmail}?subject=Index%20dostupnosti%20zuba%C5%99%C5%AF`}>{SITE.contactEmail}</a>.</p>
+</Page>
+<style>
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 20px 0; }
+  .kpi { border: 1px solid var(--line, #e5e7eb); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 4px; }
+  .kpi strong { font-size: 1.8rem; line-height: 1.1; color: var(--brand); }
+  .kpi span { font-size: .9rem; }
+  .tbl { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line, #e5e7eb); white-space: nowrap; }
+  th:not(:first-child), td:not(:first-child) { text-align: right; }
+</style>
