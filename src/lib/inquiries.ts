@@ -74,6 +74,65 @@ export async function nearbyAccepting(c: { id: string; lat: number | null; lng: 
     .slice(0, limit);
 }
 
+const kmBetween = (lat1: number, lng1: number, lat2: number, lng2: number) => {
+  const rad = Math.PI / 180, dLat = (lat2 - lat1) * rad, dLng = (lng2 - lng1) * rad;
+  const x = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(x));
+};
+
+export type ReferralReason = 'neprijima' | 'bez-kontaktu' | 'ordinace-odmitla';
+
+// Předání poptávky z okolí (pilot zdarma, později prémiová funkce).
+// Jen když pacient souhlasil (referral_ok) a jen ordinacím, které nedávno potvrdily příjem
+// nových pacientů A zapnuly si předávání poptávek z okolí (referral_consent_at).
+export async function referInquiry(inquiryId: string, reason: ReferralReason, limit = 2, maxKm = 25): Promise<{ ok: boolean; message: string; clinics: string[] }> {
+  const none = (message: string) => ({ ok: false, message, clinics: [] as string[] });
+  const { data: q } = await db().from('inquiries').select('*').eq('id', inquiryId).maybeSingle();
+  if (!q) return none('Poptávka nenalezena.');
+  if (!q.referral_ok) return none('Pacient nesouhlasil s předáním do okolí.');
+  const { count } = await db().from('inquiry_referrals').select('id', { count: 'exact', head: true }).eq('inquiry_id', q.id);
+  if ((count ?? 0) > 0) return none('Poptávka už byla předána do okolí.');
+  const { data: orig } = await db().from('clinics').select('id, display_name, lat, lng').eq('id', q.clinic_id).maybeSingle();
+  if (!orig || orig.lat == null || orig.lng == null) return none('Ordinace nemá polohu.');
+
+  const since = new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10);
+  const { data } = await db().from('clinics').select('id, slug, display_name, city, email, lat, lng, accepts_new')
+    .eq('hidden', false).in('accepts_new', ['ano', 'omezene']).gte('accepts_new_checked_at', since)
+    .not('referral_consent_at', 'is', null).not('email', 'is', null).not('inquiry_optout', 'is', true)
+    .contains('categories', [q.patient_type === 'hygiena' ? 'dentalni-hygiena' : 'zubar'])
+    .neq('id', orig.id).not('lat', 'is', null).limit(500);
+  const targets = (data ?? [])
+    .map((x: any) => ({ ...x, km: Math.round(kmBetween(orig.lat, orig.lng, x.lat, x.lng)) }))
+    .filter((x) => x.km <= maxKm)
+    .sort((a, b) => (a.accepts_new === b.accepts_new ? 0 : a.accepts_new === 'ano' ? -1 : 1) || a.km - b.km)
+    .slice(0, limit);
+  if (!targets.length) return none('V okolí není ordinace se zapnutým předáváním poptávek.');
+
+  const ins = INSURER_BY_CODE[q.insurer] ? `${INSURER_BY_CODE[q.insurer].short} (${q.insurer})` : 'neuvedeno / samoplátce';
+  const done: typeof targets = [];
+  for (const t of targets) {
+    const m = clinicMail(t, { name: q.name, phone: q.phone, mail: q.email, typeKey: q.patient_type, ins, message: q.message ?? '', sentAt: q.created_at, referral: true });
+    if (!(await sendMail({ to: t.email, replyTo: q.email, ...m }))) continue;
+    await db().from('inquiry_referrals').insert({ inquiry_id: q.id, clinic_id: t.id, reason, km: t.km });
+    await db().rpc('track_event', { p_clinic: t.id, p_kind: 'inquiry' });
+    done.push(t);
+  }
+  if (!done.length) return none('E-maily ordinacím se nepodařilo odeslat.');
+
+  const why = reason === 'bez-kontaktu'
+    ? `Ordinaci ${orig.display_name} bohužel nemám jak vaši poptávku předat.`
+    : `Ordinace ${orig.display_name} teď nové pacienty nepřijímá.`;
+  await sendMail({
+    to: q.email, replyTo: adminEmail()[0], subject: `Vaši poptávku jsem předal ordinacím v okolí`,
+    text: `Dobrý den,\n\n${why} Jak jste při odeslání poptávky souhlasil(a), předal jsem ji ordinacím ve vašem okolí, které mi potvrdily, že nové pacienty berou:\n\n${done.map((t) => `• ${t.display_name}, ${t.city} (${t.km} km): ${siteUrl()}/zubar/${t.slug}`).join('\n')}\n\nOrdinace se vám ozve na telefon ${q.phone} nebo e-mail. O přijetí rozhoduje vždy ordinace.\n\nS pozdravem\nMartin Mucha\nzubnikliniky.cz`,
+  });
+  if (adminEmail().length) await sendMail({
+    to: adminEmail(), subject: `[předáno do okolí] ${q.name} → ${done.map((t) => t.display_name).join(', ')}`,
+    text: `Původní ordinace: ${orig.display_name}\nDůvod: ${reason}\nPředáno: ${done.map((t) => `${t.display_name}, ${t.city} (${t.km} km)`).join('; ')}`,
+  });
+  return { ok: true, message: `Předáno: ${done.map((t) => t.display_name).join(', ')}`, clinics: done.map((t) => t.display_name) };
+}
+
 export const altLines = (alts: Alternative[]) =>
   alts.map((a) => `• ${a.name}, ${a.city} (${a.km} km, ${a.status === 'ano' ? 'bere nové pacienty' : 'bere omezeně'}): ${a.url}`).join('\n');
 
