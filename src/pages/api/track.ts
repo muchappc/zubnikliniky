@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { db, isUuid } from '../../lib/server';
 export const prerender = false;
-const KINDS = new Set(['view', 'web', 'phone', 'email', 'map']);
+const KINDS = new Set(['view', 'web', 'phone', 'email', 'map', 'alt']); // alt = proklik z profilu bez kontaktu na ověřenou ordinaci v okolí
 
 // Anonymní počítadlo zobrazení a prokliků – bez cookies a bez IP.
 export const POST: APIRoute = async ({ request }) => {

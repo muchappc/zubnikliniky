@@ -7,7 +7,7 @@ import ZnpCta from '../../components/ZnpCta.astro';
 import ClinicRow from '../../components/ClinicRow.astro';
 import ApiForms from '../../components/ApiForms.astro';
 import Honeypot from '../../components/Honeypot.astro';
-import { getClinics, getReviews, getNearby, getMerged, type Clinic } from '../../lib/data';
+import { getClinics, getReviews, getNearby, getNearbyAccepting, getMerged, type Clinic } from '../../lib/data';
 import { CATEGORY_BY_SLUG, INSURERS, INSURER_BY_CODE, locative, plural } from '../../lib/taxonomy.mjs';
 import { SITE } from '../../lib/site';
 
@@ -30,6 +30,11 @@ const fmtDate = (d: string) => new Date(d).toLocaleDateString('cs-CZ', { day: 'n
 const allInsurers = c.insurers.length === INSURERS.length;
 // Telefon, e-mail a web zobrazujeme jen u prémiových profilů. Ostatním pacientům zprostředkujeme poptávku.
 const showContact = c.premium;
+// Ordinace bez e-mailu i telefonu: poptávku jí nemám jak předat (dohledání kontaktu uspěje zřídka),
+// proto místo formuláře nabídnu ověřené ordinace v okolí a formulář nechám jen jako sbalenou možnost.
+const noContact = !c.email?.trim() && !c.phone?.trim();
+const accepting = noContact ? await getNearbyAccepting(c, 3, 25) : [];
+const fmtKm = (km: number) => (km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1).replace('.', ',')} km`);
 
 const crumbs = [{ name: c.kraj, href: `/kraj/${c.kraj_slug}` }, { name: c.city, href: `/mesto/${c.city_slug}` }];
 if (c.city_part && c.part_slug) crumbs.push({ name: c.city_part, href: `/mesto/${c.city_slug}/${c.part_slug}` });
@@ -147,11 +152,37 @@ const titleStatus = c.accepts_new === 'ano' ? ' – bere nové pacienty' : c.acc
 
           <section class="block" id="poptavka">
             <h2>Poptat termín</h2>
-            <p class="muted">
-              {c.premium && c.email
-                ? 'Poptávku pošleme přímo ordinaci. Ozve se vám telefonicky nebo e-mailem.'
-                : 'Napište, co potřebujete. Poptávku předáme ordinaci a dáme vám vědět, jak odpověděla.'}
-            </p>
+            {noContact ? (
+              <div class="nocontact panel" data-tone={accepting.length ? 'alt' : 'none'}>
+                <p><strong>U této ordinace nemám e-mail ani telefon,</strong> takže vaši poptávku jí teď nemám jak předat. Nechci, abyste zbytečně čekali.</p>
+                {accepting.length > 0 ? (
+                  <>
+                    <p>Tyto ordinace v okolí mi nedávno potvrdily, že berou nové pacienty. Poptávku jim pošlete rovnou z jejich profilu:</p>
+                    <ul class="alt-list">
+                      {accepting.map(({ clinic: a, km }) => (
+                        <li>
+                          <a href={`/zubar/${a.slug}#poptavka`} data-track="alt"><strong>{a.display_name}</strong></a>
+                          <span class="small muted">{a.street}, {a.city} · {fmtKm(km)}</span>
+                          <StatusPill value={a.accepts_new} checkedAt={a.accepts_new_checked_at} byClinic={a.accepts_new_by_clinic} />
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                ) : (
+                  <p>V okolí do 25 km mi zatím žádná ordinace nepotvrdila volná místa. Zkuste <a href={`/mesto/${c.city_slug}`}>ordinace {locative(c.city)}</a> – ty, které nové pacienty berou, jsou nahoře.</p>
+                )}
+                <p class="small muted" style="margin-bottom:0">Pracujete v této ordinaci? <a href={`/pro-zubare?ordinace=${c.slug}`} rel="nofollow">Doplňte kontakt zdarma</a> a poptávky vám začnu předávat.</p>
+              </div>
+            ) : (
+              <p class="muted">
+                {c.premium && c.email
+                  ? 'Poptávku pošleme přímo ordinaci. Ozve se vám telefonicky nebo e-mailem.'
+                  : 'Napište, co potřebujete. Poptávku předáme ordinaci a dáme vám vědět, jak odpověděla.'}
+              </p>
+            )}
+            {noContact && !c.categories.includes('dentalni-hygiena') && <ZnpCta variant="nocontact" />}
+            <details class="iq-wrap" open={!noContact} data-collapsible={String(noContact)}>
+              <summary>Přesto poslat poptávku této ordinaci (zkusím kontakt dohledat, nemusí se to podařit)</summary>
             <form data-api="/api/inquiry" class="panel" data-ok="Hotovo, poptávku jsem přijal. Potvrzení najdete v e-mailu.">
               <input type="hidden" name="clinic_id" value={c.id} />
               <Honeypot />
@@ -183,6 +214,7 @@ const titleStatus = c.accepts_new === 'ano' ? ' – bere nové pacienty' : c.acc
               <label class="check field"><input type="checkbox" name="consent" required /> <span>Souhlasím s předáním údajů této ordinaci za účelem objednání. <a href="/soukromi">Jak s údaji nakládáme</a></span></label>
               <button class="btn" type="submit">Odeslat poptávku</button>
             </form>
+            </details>
           </section>
 
           <section class="block" id="recenze">
@@ -242,10 +274,11 @@ const titleStatus = c.accepts_new === 'ano' ? ' – bere nové pacienty' : c.acc
               {showContact && c.web && <li><span class="k">Web</span><a href={c.web} target="_blank" rel="noopener" data-track="web">{c.web.replace(/^https?:\/\/(www\.)?/, '')}</a></li>}
               <li><span class="k">Adresa</span><span>{c.street}<br />{c.zip} {c.city}{c.city_part && c.city_part !== c.city && <><br /><span class="muted small">{c.city_part}</span></>}</span></li>
             </ul>
-            {!showContact && <p class="small muted" style="margin:14px 0 0">Termín vám domluvíme: pošlete poptávku a předáme ji ordinaci.</p>}
+            {!showContact && !noContact && <p class="small muted" style="margin:14px 0 0">Termín vám domluvíme: pošlete poptávku a předáme ji ordinaci.</p>}
+            {noContact && <p class="small muted" style="margin:14px 0 0">Kontakt na tuto ordinaci nemám. {accepting.length > 0 ? 'Níže najdete ověřené ordinace v okolí, které berou nové pacienty.' : 'Níže najdete, kde hledat dál.'}</p>}
             <div class="contact-actions">
               {showContact && c.phone && <a class="btn" href={`tel:${c.phone.replace(/\s/g, '')}`} data-track="phone">Zavolat</a>}
-              <a class={showContact && c.phone ? 'btn btn-ghost' : 'btn'} href="#poptavka">Poptat termín</a>
+              <a class={showContact && c.phone ? 'btn btn-ghost' : 'btn'} href="#poptavka">{noContact && accepting.length > 0 ? 'Ordinace, které berou' : 'Poptat termín'}</a>
               <a class="btn btn-ghost" href={mapyUrl} target="_blank" rel="noopener" data-track="map">Mapa</a>
             </div>
             {c.opening_hours && (<><h3 class="small" style="margin-top:18px">Ordinační hodiny</h3><pre class="hours">{c.opening_hours}</pre></>)}
@@ -308,6 +341,14 @@ const titleStatus = c.accepts_new === 'ano' ? ' – bere nové pacienty' : c.acc
   .r-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin-bottom: 6px; }
   .reply { margin: 8px 0 0 16px; padding-left: 14px; border-left: 3px solid var(--brand-soft); }
   .review-form h3 { margin-bottom: 14px; }
+  .nocontact { border: 1.5px solid #ecd49a; }
+  .nocontact p { margin: 0 0 12px; }
+  .alt-list { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; }
+  .alt-list li { display: grid; gap: 4px; justify-items: start; padding: 12px 14px; border-radius: var(--radius-s); background: var(--surface); border: 1px solid var(--line); }
+  .iq-wrap[data-collapsible='false'] > summary { display: none; }
+  .iq-wrap[data-collapsible='true'] { margin-top: 18px; }
+  .iq-wrap[data-collapsible='true'] > summary { cursor: pointer; color: var(--brand); font-size: 0.92rem; }
+  .iq-wrap[data-collapsible='true'][open] > summary { margin-bottom: 12px; }
   .rating { border: 0; padding: 0; margin: 0 0 16px; }
   .rating legend { font-weight: 600; font-size: 0.92rem; margin-bottom: 4px; padding: 0; }
   .rating-stars { display: inline-flex; flex-direction: row-reverse; gap: 2px; }

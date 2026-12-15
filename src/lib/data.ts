@@ -213,6 +213,22 @@ export async function getNearby(c: Clinic, n = 5) {
     .map(({ x, d }) => ({ clinic: x, km: isFinite(d) ? d : null }));
 }
 
+// Nejbližší ordinace, které nedávno potvrdily, že berou nové pacienty (ano před omezeně, pak podle vzdálenosti).
+// Pro profily, kterým nemám jak předat poptávku (bez e-mailu i telefonu). Stejná pravidla jako nearbyAccepting v inquiries.ts.
+export async function getNearbyAccepting(c: Clinic, n = 3, maxKm = 25) {
+  if (c.lat == null || c.lng == null) return [];
+  const since = new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10);
+  const hyg = c.categories[0] === 'dentalni-hygiena';
+  return (await getClinics())
+    .filter((x) => x.id !== c.id && x.lat != null && x.lng != null && (x.accepts_new === 'ano' || x.accepts_new === 'omezene')
+      && !!x.accepts_new_checked_at && x.accepts_new_checked_at.slice(0, 10) >= since
+      && (hyg ? x.categories.includes('dentalni-hygiena') : x.categories.includes(c.categories[0]) || x.categories.includes('zubar')))
+    .map((x) => ({ clinic: x, km: distKm(c, x) }))
+    .filter((x) => x.km <= maxKm)
+    .sort((a, b) => (a.clinic.accepts_new === b.clinic.accepts_new ? 0 : a.clinic.accepts_new === 'ano' ? -1 : 1) || a.km - b.km)
+    .slice(0, n);
+}
+
 export function isDataSample() {
   return !(import.meta.env.PUBLIC_SUPABASE_URL ?? process.env.PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL);
 }
