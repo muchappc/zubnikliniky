@@ -54,7 +54,23 @@ export interface Review {
   clinic_reply_at: string | null;
 }
 
-let cache: { clinics: Clinic[]; reviews: Review[]; merged: { slug: string; target: string }[] } | null = null;
+// Ordinace, které NRPZS sync skryl, protože z registru zmizely (ukončená činnost). Jejich adresy pořád zná Google,
+// proto místo 404 ukážu, že ordinace skončila, a nabídnu ověřené ordinace v okolí.
+// Skryté na žádost lékaře nebo ručně (testovací apod.) sem nepatří – ty zůstávají úplně skryté.
+export interface ClosedClinic extends Clinic { closed_on: string | null }
+const CLOSED_NOTE = /už není v NRPZS/i;
+const KEEP_HIDDEN_NOTE = /na žádost|smazat|testovac/i;
+export function isClosedByRegistry(c: { hidden?: boolean; merged_into?: string | null; premium?: boolean; admin_note?: string | null }) {
+  const note = c.admin_note ?? '';
+  return !!c.hidden && !c.merged_into && !c.premium && CLOSED_NOTE.test(note) && !KEEP_HIDDEN_NOTE.test(note);
+}
+// Datum z poznámky „Skryto 26.11.2026: už není v NRPZS“ (poslední výskyt).
+function closedOn(note: string): string | null {
+  const m = [...note.matchAll(/Skryto (\d{2})\.(\d{2})\.(\d{4}): už není v NRPZS/g)].pop();
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : null;
+}
+
+let cache: { clinics: Clinic[]; reviews: Review[]; merged: { slug: string; target: string }[]; closed: ClosedClinic[] } | null = null;
 
 async function load() {
   if (cache) return cache;
@@ -65,6 +81,7 @@ async function load() {
   let rawClinics: any[] = [];
   let reviews: Review[] = [];
   let merged: { slug: string; target: string }[] = [];
+  let rawClosed: any[] = [];
   if (url && key) {
     const sb = createClient(url, key, { auth: { persistSession: false }, global: service ? {} : { headers: { 'x-server-key': serverKey } } });
     const all: any[] = [];
@@ -78,6 +95,9 @@ async function load() {
     const { data: mg } = await sb.from('clinics').select('slug, merged_into').eq('hidden', true).not('merged_into', 'is', null);
     const slugById = new Map(all.map((c) => [c.id, c.slug]));
     merged = (mg ?? []).map((m: any) => ({ slug: m.slug, target: slugById.get(m.merged_into) })).filter((m: any) => m.target);
+    const { data: cl, error: ce } = await sb.from('clinics').select('*').eq('hidden', true).is('merged_into', null).ilike('admin_note', '%už není v NRPZS%');
+    if (ce) throw ce;
+    rawClosed = (cl ?? []).filter(isClosedByRegistry);
     const { data: rv, error: re } = await sb
       .from('reviews')
       .select('id, clinic_id, author_name, rating, text, created_at, clinic_reply, clinic_reply_at')
@@ -88,8 +108,10 @@ async function load() {
   } else {
     if (process.env.VERCEL) throw new Error('Chybí PUBLIC_SUPABASE_URL / PUBLIC_SUPABASE_ANON_KEY / SUPABASE_SERVER_KEY – build na Vercelu by jinak zveřejnil zkušební data.');
     const file = path.resolve('data/clinics.json');
-    rawClinics = JSON.parse(fs.readFileSync(file, 'utf8')).filter((c: any) => !c.hidden);
-    rawClinics.forEach((c: any, i: number) => (c.id = c.id || `local-${i}`));
+    const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+    raw.forEach((c: any, i: number) => (c.id = c.id || `local-${i}`));
+    rawClinics = raw.filter((c: any) => !c.hidden);
+    rawClosed = raw.filter(isClosedByRegistry);
   }
 
   const stats = new Map<string, { sum: number; n: number }>();
@@ -111,7 +133,7 @@ async function load() {
     const main = [...m.entries()].sort((a, b) => b[1] - a[1])[0][0];
     return (okres || '') === main ? slugify(city) : slugify(`${city} ${okres}`);
   };
-  const clinics: Clinic[] = rawClinics.map((c) => {
+  const enrich = (c: any): Clinic => {
     const s = stats.get(c.id);
     const part = c.city_part || (/^ostrava$/i.test(c.city) ? OSTRAVA_PARTS_BY_ZIP[String(c.zip).replace(/\s/g, '')] ?? '' : '');
     return {
@@ -126,9 +148,16 @@ async function load() {
       part_slug: slugify(part),
       kraj_slug: KRAJ_BY_NAME[c.kraj]?.slug ?? slugify(c.kraj || ''),
     };
-  });
+  };
+  const clinics: Clinic[] = rawClinics.map(enrich);
   clinics.sort(defaultSort);
-  cache = { clinics, reviews, merged };
+  // Slug ukončené ordinace mohla mezitím převzít živá ordinace – ta má přednost.
+  const liveSlugs = new Set(clinics.map((c) => c.slug));
+  const closed: ClosedClinic[] = rawClosed
+    .filter((c) => c.slug && !liveSlugs.has(c.slug))
+    .map((c) => ({ ...enrich(c), accepts_new: null, premium: false, closed_on: closedOn(c.admin_note ?? '') }));
+  writeSitemapExclude([...merged.map((m) => m.slug), ...closed.map((c) => c.slug)]);
+  cache = { clinics, reviews, merged, closed };
   return cache;
 }
 
@@ -154,6 +183,17 @@ export async function getLatestReviews(n = 6) {
 export interface Place { name: string; slug: string; count: number; clinics: Clinic[]; kraj?: string; kraj_slug?: string; okres?: string }
 
 export async function getMerged() { return (await load()).merged; }
+export async function getClosed() { return (await load()).closed; }
+
+// Přesměrování sloučených duplicit a stránky ukončených ordinací nemají co dělat v sitemapě.
+// Sitemap integrace běží až po vygenerování stránek, takže si seznam přečte z tohoto souboru (viz astro.config.mjs).
+export const SITEMAP_EXCLUDE_FILE = 'node_modules/.cache/sitemap-exclude.json';
+function writeSitemapExclude(slugs: string[]) {
+  try {
+    fs.mkdirSync(path.dirname(path.resolve(SITEMAP_EXCLUDE_FILE)), { recursive: true });
+    fs.writeFileSync(path.resolve(SITEMAP_EXCLUDE_FILE), JSON.stringify(slugs.map((s) => `/zubar/${s}`)));
+  } catch { /* sitemapa pak jen bude obsahovat i tyto adresy – nic vážného */ }
+}
 
 export interface Kraj { name: string; slug: string; loc: string; count: number; cities: Place[] }
 export async function getKraje(): Promise<Kraj[]> {

@@ -1,9 +1,11 @@
 ---
 // Nabídka placené služby Zubař na pojišťovnu tam, kde pacient zubaře nesežene.
 import { ZNP_PRICE_CZK, ZNP_PATH } from '../lib/znp';
-interface Props { loc?: string; accepting?: number; variant?: 'list' | 'profile' | 'nocontact' }
+interface Props { loc?: string; accepting?: number; variant?: 'list' | 'profile' | 'nocontact' | 'closed' }
 const { loc, accepting = 0, variant = 'list' } = Astro.props;
-const title = variant === 'nocontact'
+const title = variant === 'closed'
+  ? 'Nový zubař vás nechce vzít?'
+  : variant === 'nocontact'
   ? 'Nedaří se vám zubaře sehnat?'
   : variant === 'profile'
   ? 'Tahle ordinace nové pacienty nebere?'
