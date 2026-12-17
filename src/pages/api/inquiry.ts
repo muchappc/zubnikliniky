@@ -52,7 +52,7 @@ ${why} Profil a úprava údajů: ${profile}
 Nechcete poptávky dostávat? ${unsub}`;
 
   const btn = (href: string, label: string, primary = false) =>
-    `<a href="${h(href)}" style="display:inline-block;margin:0 6px 8px 0;padding:10px 16px;border-radius:999px;text-decoration:none;font-weight:600;font-size:14px;${primary ? 'background:#034758;color:#ffffff;' : 'background:#ffffff;color:#034758;border:1px solid #9fd8da;'}">${label}</a>`;
+    `<a href="${h(href)}" style="display:inline-block;margin:0 6px 8px 0;padding:10px 16px;border-radius:4px;text-decoration:none;font-weight:600;font-size:14px;${primary ? 'background:#034758;color:#ffffff;' : 'background:#ffffff;color:#034758;border:1px solid #9fd8da;'}">${label}</a>`;
   const html = `<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-size:15px;line-height:1.55;color:#06303b;max-width:560px">
 <p>Dobrý den,</p>
 <p>${h(intro)}</p>

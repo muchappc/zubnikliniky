@@ -10,7 +10,7 @@ const cats = await getCategoryCounts();
     <div class="wrap">
       <h1>Hledat zubaře</h1>
       <form id="sf" class="filters" role="search" onsubmit="return false" style="position:static">
-        <input name="q" type="search" placeholder="Jméno lékaře, ordinace, město nebo ulice" autofocus aria-label="Hledaný text" style="flex:1 1 260px;border-radius:999px;padding:8px 14px" />
+        <input name="q" type="search" placeholder="Jméno lékaře, ordinace, město nebo ulice" autofocus aria-label="Hledaný text" style="flex:1 1 260px;border-radius:4px;padding:8px 14px" />
         <select name="kraj" aria-label="Kraj"><option value="">Celá ČR</option>{kraje.map((k) => <option value={k.slug}>{k.name}</option>)}</select>
         <input type="hidden" name="mesto" />
         <select name="obor" aria-label="Obor"><option value="">Všechny obory</option>{cats.map((c) => <option value={c.slug}>{c.name}</option>)}</select>
