@@ -62,7 +62,20 @@ export function verifyClinicLink(clinicId: unknown, action: unknown, t: unknown)
   return a.length === b.length && timingSafeEqual(a, b) ? (action as ClinicAction) : null;
 }
 
-export function str(v: unknown, { min = 0, max = 2000, name = 'Pole' } = {}) {
+// Podepsané odkazy pro pacienty – zpětná vazba „ozvala se vám ordinace?“ k jedné poptávce.
+export const INQUIRY_FEEDBACK = ['ano', 'ne'] as const;
+export type InquiryFeedback = typeof INQUIRY_FEEDBACK[number];
+const signInquiry = (inquiryId: string, answer: string) =>
+  createHmac('sha256', env('HASH_SALT') + '|inquiry-feedback').update(`${inquiryId}|${answer}`).digest('base64url').slice(0, 32);
+export const inquiryFeedbackLink = (inquiryId: string, answer: InquiryFeedback) =>
+  `${siteUrl()}/poptavka/ozvali-se?p=${inquiryId}&a=${answer}&t=${signInquiry(inquiryId, answer)}`;
+export function verifyInquiryFeedback(inquiryId: unknown, answer: unknown, t: unknown): InquiryFeedback | null {
+  if (!isUuid(inquiryId) || !INQUIRY_FEEDBACK.includes(answer as InquiryFeedback) || typeof t !== 'string') return null;
+  const a = Buffer.from(signInquiry(inquiryId as string, answer as string)), b = Buffer.from(t);
+  return a.length === b.length && timingSafeEqual(a, b) ? (answer as InquiryFeedback) : null;
+}
+
+export function str(v: unknown,{ min = 0, max = 2000, name = 'Pole' } = {}) {
   const s = String(v ?? '').trim();
   if (s.length < min) throw new HttpError(400, min <= 1 ? `${name} je povinné.` : `${name} je příliš krátké (alespoň ${min} znaků).`);
   if (s.length > max) throw new HttpError(400, `${name} je příliš dlouhé (nejvýše ${max} znaků).`);
