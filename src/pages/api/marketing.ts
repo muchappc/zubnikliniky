@@ -1,7 +1,7 @@
-import { handler, json, str, email, sendMail, adminEmail, HttpError } from '../../lib/server';
+import { handler, json, str, email, sendMail, adminEmail, db, HttpError } from '../../lib/server';
 export const prerender = false;
 
-// Zájem o marketing (reklamy) z landing page s případovou studií. Neukládá se do databáze, jen přijde e-mail.
+// Zájem o marketing, web nebo prémium (případová studie, stránka po potvrzení ordinace). Uloží se do marketing_leads a přijde e-mail.
 export const POST = handler(async (b) => {
   const clinic_name = str(b.clinic_name, { min: 3, max: 200, name: 'Ordinace' });
   const contact_name = str(b.contact_name, { min: 3, max: 100, name: 'Jméno' });
@@ -13,6 +13,10 @@ export const POST = handler(async (b) => {
   const interests = ([] as unknown[]).concat(b.interest ?? []).map(String).filter((k) => k in LABELS);
   if (b.interest !== undefined && !interests.length) throw new HttpError(400, 'Zaškrtněte prosím, o co máte zájem.');
   const want = interests.map((k) => LABELS[k]).join(', ');
+  const clinicId = /^[0-9a-f-]{36}$/i.test(String(b.clinic_id ?? '')) ? String(b.clinic_id) : null;
+  // Uložit dřív než e-maily – zájem nesmí zůstat jen v poště.
+  const { error } = await db().from('marketing_leads').insert({ clinic_id: clinicId, clinic_name, contact_name, email: mail, phone: phone || null, interests, message: message || null, source });
+  if (error) console.error('[marketing] uložení selhalo', error);
   if (!adminEmail().length) throw new HttpError(503, 'Formulář zatím není nastavený. Napište mi prosím e-mailem.');
   await sendMail({
     to: adminEmail(), replyTo: mail,

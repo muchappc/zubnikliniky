@@ -154,6 +154,7 @@ const noWeb = clinic && !clinic.web;
               <form class="panel offer-form" data-api="/api/marketing" data-ok="Děkuji, ozvu se vám do dvou pracovních dnů.">
                 <h3>Pošlu vám nezávaznou nabídku</h3>
                 <input type="hidden" name="clinic_name" value={`${clinic.display_name}, ${clinic.city}`} />
+                <input type="hidden" name="clinic_id" value={clinic.id} />
                 <input type="hidden" name="source" value={`potvrzeni-${action}`} />
                 <fieldset data-hide-on-ok>
                   <legend class="small">Co vás zajímá?</legend>
