@@ -7,7 +7,8 @@ import { KRAJE } from '../lib/taxonomy.mjs';
 import { SITE } from '../lib/site';
 
 const MIN = 8; // od kolika odpovědí v kraji ukazuji procenta
-const all = (await getClinics()).filter((c) => c.accepts_new && c.accepts_new_checked_at);
+// Jen odpovědi samotných ordinací, ručně doplněné údaje se do indexu nepočítají.
+const all = (await getClinics()).filter((c) => c.accepts_new && c.accepts_new_checked_at && c.accepts_new_by_clinic);
 const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 const sum = (list: typeof all) => {
   const ano = list.filter((c) => c.accepts_new === 'ano').length;

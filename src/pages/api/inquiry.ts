@@ -109,7 +109,7 @@ export const POST = handler(async (b, { ip }) => {
   // Pacientovi nabídnu ověřené ordinace v okolí (zvlášť když poptávka nejde ordinaci přímo) a u registrace i zajištění přes pojišťovnu.
   const alts = await nearbyAccepting(c, b.patient_type).catch(() => []);
   const hyg = b.patient_type === 'hygiena';
-  const altText = alts.length ? `\n\nPro jistotu – tyto ordinace ve vašem okolí mi nedávno potvrdily, že nové pacienty berou:\n${altLines(alts)}` : '';
+  const altText = alts.length ? `\n\nPro jistotu – tyto ordinace ve vašem okolí podle nedávno ověřených informací berou nové pacienty:\n${altLines(alts)}` : '';
   const znpText = hyg ? '' : `\n\nKdyby vás ordinace nemohla přijmout: zubaře vám musí zajistit vaše zdravotní pojišťovna. Žádost za vás připravím a odešlu za 199 Kč: ${ZNP_URL()}`;
   await sendMail({
     to: mail,
@@ -119,7 +119,7 @@ export const POST = handler(async (b, { ip }) => {
   return json({
     ok: true,
     message: referred?.ok ? `Hotovo. Poptávku jsem předal také ordinacím v okolí, které berou nové pacienty: ${referred.clinics.join(', ')}. Potvrzení najdete v e-mailu.` : sent ? 'Hotovo, poptávku jsem poslal ordinaci. Potvrzení najdete v e-mailu.' : c.email ? 'Hotovo, poptávku jsem přijal a předám ji ordinaci. Potvrzení najdete v e-mailu.' : 'Hotovo, poptávku jsem přijal. Ordinace bohužel nemá zveřejněný e-mail – předám ji, jakmile kontakt získám. Potvrzení najdete v e-mailu.',
-    alternatives: alts.length ? { title: sent ? 'Pro jistotu: tyto ordinace v okolí nedávno potvrdily, že berou nové pacienty' : 'Mezitím zkuste ordinace v okolí, které nedávno potvrdily, že berou nové pacienty', items: alts } : null,
+    alternatives: alts.length ? { title: sent ? 'Pro jistotu: tyto ordinace v okolí podle nedávno ověřených informací berou nové pacienty' : 'Mezitím zkuste ordinace v okolí, které podle nedávno ověřených informací berou nové pacienty', items: alts } : null,
     cta: hyg ? null : { text: sent ? 'Ordinace vás nemůže přijmout? Zubaře vám musí zajistit pojišťovna – žádost za vás připravím a odešlu.' : 'Nechcete čekat? Zubaře vám musí zajistit pojišťovna – žádost za vás připravím a odešlu.', label: 'Zajistit zubaře přes pojišťovnu – 199 Kč', url: '/zubar-na-pojistovnu?utm_source=zubnikliniky&utm_medium=poptavka' + (sent ? '' : '-bez-kontaktu') },
   });
 });

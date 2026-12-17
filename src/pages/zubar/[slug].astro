@@ -163,7 +163,7 @@ const titleStatus = c.accepts_new === 'ano' ? ' – bere nové pacienty' : c.acc
                 <p><strong>U této ordinace nemám e-mail ani telefon,</strong> takže vaši poptávku jí teď nemám jak předat. Nechci, abyste zbytečně čekali.</p>
                 {accepting.length > 0 ? (
                   <>
-                    <p>Tyto ordinace v okolí mi nedávno potvrdily, že berou nové pacienty. Poptávku jim pošlete rovnou z jejich profilu:</p>
+                    <p>Tyto ordinace v okolí podle nedávno ověřených informací berou nové pacienty. Poptávku jim pošlete rovnou z jejich profilu:</p>
                     <ul class="alt-list">
                       {accepting.map(({ clinic: a, km }) => (
                         <li>
@@ -175,7 +175,7 @@ const titleStatus = c.accepts_new === 'ano' ? ' – bere nové pacienty' : c.acc
                     </ul>
                   </>
                 ) : (
-                  <p>V okolí do 25 km mi zatím žádná ordinace nepotvrdila volná místa. Zkuste <a href={`/mesto/${c.city_slug}`}>ordinace {locative(c.city)}</a> – ty, které nové pacienty berou, jsou nahoře.</p>
+                  <p>V okolí do 25 km zatím nemám ověřenou ordinaci s volnými místy. Zkuste <a href={`/mesto/${c.city_slug}`}>ordinace {locative(c.city)}</a> – ty, které nové pacienty berou, jsou nahoře.</p>
                 )}
                 <p class="small muted" style="margin-bottom:0">Pracujete v této ordinaci? <a href={`/pro-zubare?ordinace=${c.slug}`} rel="nofollow">Doplňte kontakt zdarma</a> a poptávky vám začnu předávat.</p>
               </div>

@@ -73,13 +73,13 @@ const cityUrl = c ? `/mesto/${slugify(c.city)}` : '/mesta';
       </div>
       {alts.length > 0 ? (
         <>
-          <h2>Ordinace v okolí, které nedávno potvrdily, že berou nové pacienty</h2>
+          <h2>Ordinace v okolí, které podle nedávno ověřených informací berou nové pacienty</h2>
           <ul class="alts">
             {alts.map((a) => <li><a href={a.url}><strong>{a.name}</strong></a>, {a.city} <span class="muted small">({a.km} km, {a.status === 'ano' ? 'bere nové pacienty' : 'bere omezeně'})</span></li>)}
           </ul>
         </>
       ) : (
-        <p>V nejbližším okolí zatím nemám ordinaci, která by mi nedávno potvrdila volnou kapacitu. Zkuste <a href={cityUrl}>další ordinace ve městě {c.city}</a> – ty ověřené jsou nahoře.</p>
+        <p>V nejbližším okolí zatím nemám ordinaci s nedávno ověřenou volnou kapacitou. Zkuste <a href={cityUrl}>další ordinace ve městě {c.city}</a> – ty ověřené jsou nahoře.</p>
       )}
       {!hyg && (
         <div class="panel znp">

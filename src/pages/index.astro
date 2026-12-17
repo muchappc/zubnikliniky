@@ -12,12 +12,14 @@ const reviews = await getLatestReviews(4);
 const total = clinics.length;
 const tally = { ano: 0, omezene: 0, ne: 0, nic: 0 };
 for (const c of clinics) tally[(c.accepts_new ?? 'nic') as keyof typeof tally]++;
-const accepting = clinics.filter((c) => c.accepts_new === 'ano').slice(0, 5);
+// Jen ordinace, které stav samy potvrdily (ne ručně doplněné), od nejčerstvějšího potvrzení.
+const accepting = clinics.filter((c) => c.accepts_new === 'ano' && c.accepts_new_by_clinic && c.accepts_new_checked_at)
+  .sort((a, b) => b.accepts_new_checked_at!.localeCompare(a.accepts_new_checked_at!)).slice(0, 5);
 const verified = tally.ano + tally.omezene + tally.ne;
 const topCities = cities.slice(0, 16);
 const kraje = await getKraje();
 // Index dostupnosti do hlavní části stránky: skutečné odpovědi ordinací (stejný výpočet jako /dostupnost-zubaru).
-const answered = clinics.filter((c) => c.accepts_new && c.accepts_new_checked_at);
+const answered = clinics.filter((c) => c.accepts_new && c.accepts_new_checked_at && c.accepts_new_by_clinic);
 const nePct = answered.length ? Math.round((answered.filter((c) => c.accepts_new === 'ne').length / answered.length) * 100) : 0;
 const krajRows = kraje
   .map((k) => { const l = answered.filter((c) => c.kraj === k.name); return { name: k.name.replace('Hlavní město ', ''), slug: k.slug, n: l.length, pct: l.length ? Math.round((l.filter((c) => c.accepts_new === 'ne').length / l.length) * 100) : 0 }; })

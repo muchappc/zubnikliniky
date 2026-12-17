@@ -50,7 +50,7 @@ const kind = hyg ? 'dentální hygienu' : 'zubaře';
       <h2 class="h3" style="margin-top:32px">{accepting.length > 0 ? 'Tyto ordinace v okolí berou nové pacienty' : 'Ordinace v okolí'}</h2>
       {accepting.length > 0 ? (
         <>
-          <p class="muted">Nedávno mi potvrdily, že nové pacienty berou. Poptávku jim pošlete rovnou z jejich profilu.</p>
+          <p class="muted">Podle nedávno ověřených informací berou nové pacienty. Poptávku jim pošlete rovnou z jejich profilu.</p>
           <ul class="alt-list">
             {accepting.map(({ clinic: a, km }) => (
               <li>
@@ -62,7 +62,7 @@ const kind = hyg ? 'dentální hygienu' : 'zubaře';
           </ul>
         </>
       ) : (
-        <p class="muted">V okolí do 25 km mi zatím žádná ordinace nepotvrdila volná místa. {cityExists
+        <p class="muted">V okolí do 25 km zatím nemám ověřenou ordinaci s volnými místy. {cityExists
           ? <>Zkuste <a href={`/mesto/${c.city_slug}`}>ordinace {locative(c.city)}</a> – ty, které nové pacienty berou, jsou nahoře.</>
           : kraj ? <>Zkuste <a href={`/kraj/${c.kraj_slug}`}>ordinace v kraji</a>.</> : <>Zkuste <a href="/mesta">vyhledat podle města</a>.</>}</p>
       )}

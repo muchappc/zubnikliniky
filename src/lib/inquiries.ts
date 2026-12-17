@@ -26,7 +26,7 @@ export async function notifyPatientNoContact(inquiryId: string, citySlug?: strin
   const hyg = q.patient_type === 'hygiena';
   const tips = [
     alts.length
-      ? `Tyto ordinace ve vašem okolí mi nedávno potvrdily, že nové pacienty berou:\n${altLines(alts)}`
+      ? `Tyto ordinace ve vašem okolí podle nedávno ověřených informací berou nové pacienty:\n${altLines(alts)}`
       : `Zkuste jiné ordinace v okolí – ty, u kterých vím, že berou nové pacienty, jsou na stránce města nahoře: ${cityUrl}`,
     hyg
       ? `Dentální hygienu nabízí řada ordinací i samostatných hygienistek a nepotřebujete k ní smlouvu s pojišťovnou: ${siteUrl()}/obor/dentalni-hygiena`
@@ -67,7 +67,7 @@ Stačí jedno kliknutí:
 
 ${lines}
 
-Když se nikdo neozval, ukážu vám ordinace v okolí, které mi nedávno potvrdily, že berou nové pacienty. Vaše odpověď mi zároveň pomáhá zjistit, které ordinace na poptávky reagují.
+Když se nikdo neozval, ukážu vám ordinace v okolí, které podle nedávno ověřených informací berou nové pacienty. Vaše odpověď mi zároveň pomáhá zjistit, které ordinace na poptávky reagují.
 
 Na tento e-mail už nemusíte nic dalšího dělat. Další připomínky k této poptávce vám chodit nebudou.
 
