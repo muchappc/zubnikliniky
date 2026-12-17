@@ -1,0 +1,113 @@
+---
+// Stránka ordinace, která podle NRPZS ukončila činnost. Místo holé 404 nabídne pacientovi,
+// který hledá svého (bývalého) zubaře, ověřené ordinace v okolí, které berou nové pacienty.
+// Mimo sitemapu a s noindex: chytá jen lidi, kteří přijdou ze starých odkazů a z Googlu.
+import Layout from '../layouts/Layout.astro';
+import Breadcrumbs from './Breadcrumbs.astro';
+import StatusPill from './StatusPill.astro';
+import ZnpCta from './ZnpCta.astro';
+import ClinicRow from './ClinicRow.astro';
+import ApiForms from './ApiForms.astro';
+import Honeypot from './Honeypot.astro';
+import { getCities, getNearby, getNearbyAccepting, type ClosedClinic } from '../lib/data';
+import { CATEGORY_BY_SLUG, KRAJ_BY_NAME, locative } from '../lib/taxonomy.mjs';
+
+interface Props { c: ClosedClinic }
+const { c } = Astro.props;
+const mainCat = CATEGORY_BY_SLUG[c.categories[0]];
+const hyg = c.categories[0] === 'dentalni-hygiena';
+const accepting = await getNearbyAccepting(c, 5, 25);
+const acceptingIds = new Set(accepting.map((a) => a.clinic.id));
+const nearby = (await getNearby(c, 8)).filter((n) => !acceptingIds.has(n.clinic.id)).slice(0, 6);
+const cityExists = (await getCities()).some((p) => p.slug === c.city_slug);
+const kraj = KRAJ_BY_NAME[c.kraj];
+const fmtKm = (km: number) => (km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1).replace('.', ',')} km`);
+const since = c.closed_on ? new Date(c.closed_on).toLocaleDateString('cs-CZ') : '';
+const address = `${c.street}, ${c.zip} ${c.city}`;
+
+const crumbs: { name: string; href?: string }[] = [];
+if (kraj) crumbs.push({ name: c.kraj, href: `/kraj/${c.kraj_slug}` });
+if (cityExists) crumbs.push({ name: c.city, href: `/mesto/${c.city_slug}` });
+crumbs.push({ name: c.display_name });
+const kind = hyg ? 'dentální hygienu' : 'zubaře';
+---
+<Layout
+  title={`${c.display_name}, ${c.city} – ukončená činnost`}
+  description={`${c.display_name} (${address}) podle registru ukončila činnost. Najděte si ${kind} v okolí, který bere nové pacienty.`}
+  noindex>
+  <Breadcrumbs items={crumbs} />
+
+  <section class="section" style="padding-top:20px" data-clinic-id={c.id}>
+    <div class="wrap" style="max-width:820px">
+      <h1>{c.display_name}</h1>
+      <p class="muted">{address}</p>
+
+      <div class="closed panel">
+        <p><strong>Tato {c.is_clinic ? 'klinika' : 'ordinace'} podle Národního registru poskytovatelů zdravotních služeb ukončila činnost.</strong>{since && <> Při aktualizaci {since} už v registru nebyla.</>}</p>
+        <p style="margin:0">Pokud jste tu byli pacientem, budete si muset najít {hyg ? 'jinou dentální hygienu' : 'nového zubaře'}. Pomůžu vám s tím.</p>
+      </div>
+
+      <h2 class="h3" style="margin-top:32px">{accepting.length > 0 ? 'Tyto ordinace v okolí berou nové pacienty' : 'Ordinace v okolí'}</h2>
+      {accepting.length > 0 ? (
+        <>
+          <p class="muted">Nedávno mi potvrdily, že nové pacienty berou. Poptávku jim pošlete rovnou z jejich profilu.</p>
+          <ul class="alt-list">
+            {accepting.map(({ clinic: a, km }) => (
+              <li>
+                <a href={`/zubar/${a.slug}#poptavka`} data-track="alt"><strong>{a.display_name}</strong></a>
+                <span class="small muted">{a.street}, {a.city} · {fmtKm(km)}</span>
+                <StatusPill value={a.accepts_new} checkedAt={a.accepts_new_checked_at} byClinic={a.accepts_new_by_clinic} />
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p class="muted">V okolí do 25 km mi zatím žádná ordinace nepotvrdila volná místa. {cityExists
+          ? <>Zkuste <a href={`/mesto/${c.city_slug}`}>ordinace {locative(c.city)}</a> – ty, které nové pacienty berou, jsou nahoře.</>
+          : kraj ? <>Zkuste <a href={`/kraj/${c.kraj_slug}`}>ordinace v kraji</a>.</> : <>Zkuste <a href="/mesta">vyhledat podle města</a>.</>}</p>
+      )}
+
+      {!hyg && <ZnpCta variant="closed" />}
+
+      {nearby.length > 0 && (
+        <>
+          <h2 class="h3" style="margin-top:32px">{accepting.length > 0 ? 'Další' : 'Nejbližší'} {(mainCat?.plural ?? 'ordinace').toLowerCase()} v okolí</h2>
+          <ul class="list">{nearby.map(({ clinic, km }) => <ClinicRow c={clinic} km={km} />)}</ul>
+          {cityExists && <p style="margin-top:16px"><a href={`/mesto/${c.city_slug}`}>Všechny ordinace {locative(c.city)}</a></p>}
+        </>
+      )}
+
+      <details class="report">
+        <summary>Ordinace dál funguje? Dejte mi vědět</summary>
+        <form data-api="/api/report" data-ok="Díky, ověřím to v registru a profil případně vrátím.">
+          <input type="hidden" name="kind" value="data" />
+          <input type="hidden" name="clinic_id" value={c.id} />
+          <Honeypot />
+          <div class="field">
+            <label for="rep-msg">Co víte?</label>
+            <textarea id="rep-msg" name="message" required minlength="5" placeholder="Např. ordinace se přestěhovala, převzal ji jiný lékař…"></textarea>
+          </div>
+          <div class="field">
+            <label for="rep-mail">Váš e-mail (nepovinné, pro případný dotaz)</label>
+            <input id="rep-mail" name="email" type="email" autocomplete="email" />
+          </div>
+          <button class="btn btn-ghost" type="submit">Odeslat</button>
+        </form>
+      </details>
+    </div>
+  </section>
+  <ApiForms />
+</Layout>
+
+<style>
+  h1 { margin: 12px 0 8px; max-width: 24ch; }
+  .closed { margin-top: 20px; border: 1.5px solid #e6b8bd; }
+  .closed p { margin: 0 0 10px; }
+  .alt-list { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; }
+  .alt-list li { display: grid; gap: 4px; justify-items: start; padding: 12px 14px; border-radius: var(--radius-s); background: var(--surface); border: 1px solid var(--line); }
+  .report { margin-top: 36px; }
+  .report summary { cursor: pointer; color: var(--brand); font-size: 0.92rem; }
+  .report form { margin-top: 12px; }
+</style>
+
+<!-- Počítání zobrazení a prokliků (data-track) zajišťuje skript stránky /zubar/[slug]. -->
