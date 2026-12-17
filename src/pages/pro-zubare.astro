@@ -120,17 +120,17 @@ import { SITE } from '../lib/site';
   .price { font-size: 1.5rem; font-weight: 750; letter-spacing: -0.02em; margin-bottom: 16px; }
   .tier ul { margin: 0; padding-left: 1.1em; }
   .tier li { margin-bottom: 8px; }
-  .marketing { margin-top: 40px; display: grid; gap: 20px; align-items: center; border-color: #b3e6e7; background: linear-gradient(135deg, #eefafa, #fff); }
+  .marketing { margin-top: 40px; display: grid; gap: 20px; align-items: center; border-color: #b3e6e7; background: var(--surface); }
   @media (min-width: 800px) { .marketing { grid-template-columns: 1fr auto; } }
   .marketing h2 { font-size: 1.35rem; margin: 2px 0 8px; }
-  .marketing .eyebrow { text-transform: uppercase; letter-spacing: .06em; font-weight: 650; color: var(--accent-ink); margin: 0; }
+  .marketing .eyebrow { font-weight: 650; color: var(--accent-ink); margin: 0; }
   .mkt-cta { display: flex; flex-direction: column; gap: 10px; }
   .order { margin-top: 40px; scroll-margin-top: 20px; }
   .order h2 { font-size: 1.35rem; }
   .plans { border: 0; padding: 0; display: grid; gap: 10px; }
   @media (min-width: 640px) { .plans { grid-template-columns: 1fr 1fr; } }
   .plans legend { font-weight: 600; margin-bottom: 8px; }
-  .plan { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line, #d9e3e3); border-radius: 10px; padding: 12px 14px; cursor: pointer; }
+  .plan { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line, #d9e3e3); border-radius: 4px; padding: 12px 14px; cursor: pointer; }
   .plan input { width: auto; flex: none; margin: 4px 0 0; }
   .plan > span { text-align: left; }
   .plan:has(input:checked) { border-color: var(--premium, #6b4fd1); box-shadow: inset 0 0 0 1px var(--premium, #6b4fd1); }

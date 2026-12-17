@@ -181,15 +181,15 @@ const noWeb = clinic && !clinic.web;
 <style>
   .confirm { padding: 26px 28px; }
   .confirm h1 { font-size: 1.6rem; margin: 4px 0 14px; }
-  .confirm.ok { border-color: #b3e6e7; background: linear-gradient(135deg, #eefafa, #fff); }
+  .confirm.ok { border-color: #b3e6e7; background: var(--surface); }
   .confirm .big { font-size: 1.2rem; font-weight: 650; margin: 0 0 14px; }
   .confirm label { display: block; margin-bottom: 14px; }
   .confirm input { width: 100%; margin-top: 4px; }
-  .eyebrow { text-transform: uppercase; letter-spacing: .06em; font-weight: 650; color: var(--accent-ink); margin: 0; }
+  .eyebrow { font-weight: 650; color: var(--accent-ink); margin: 0; }
   .offers { margin-top: 34px; }
   .offers h2 { font-size: 1.35rem; }
   .cards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin: 14px 0 22px; }
-  .card { border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; background: #fff; }
+  .card { border: 1px solid var(--line); border-radius: 4px; padding: 16px 18px; background: #fff; }
   .card h3 { font-size: 1.02rem; margin: 0 0 6px; }
   .card p { font-size: .92rem; margin: 0 0 8px; }
   .offer-form { padding: 20px 22px; }
@@ -200,7 +200,7 @@ const noWeb = clinic && !clinic.web;
   .grid2 { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
   .offer-form label { display: block; margin-bottom: 10px; }
   .offer-form input:not([type=checkbox]), .offer-form textarea { width: 100%; margin-top: 4px; }
-  .why { background: #f2f8f8; border-radius: 12px; padding: 16px 20px; margin: 14px 0 18px; }
+  .why { background: #f2f8f8; border-radius: 4px; padding: 16px 20px; margin: 14px 0 18px; }
   .why details summary { cursor: pointer; color: #034758; }
   .why details ul { margin-top: 8px; }
   .why ul { margin: 0; padding-left: 1.1em; display: grid; gap: 8px; }

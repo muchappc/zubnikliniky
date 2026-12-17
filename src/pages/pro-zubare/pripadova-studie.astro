@@ -22,7 +22,7 @@ const total = [...entry, ...hygiene].reduce((a, b) => a + b, 0);
   <section class="section hero">
     <div class="wrap hero-grid">
       <div>
-        <p class="eyebrow">📈 Případová studie · listopad 2026</p>
+        <p class="eyebrow">Případová studie, listopad 2026</p>
         <h1>Za tři týdny obsazené termíny na 3 měsíce dopředu</h1>
         <p class="lead">Soukromé zubní klinice v Ostravě jsem spustil reklamu na Facebooku a Instagramu. Za tři týdny měla <strong>{total} poptávek</strong> od nových pacientů a volné termíny zaplnila na 3 měsíce dopředu.</p>
         <div class="cta-row">
@@ -162,7 +162,7 @@ const total = [...entry, ...hygiene].reduce((a, b) => a + b, 0);
   .hero-grid { display: grid; gap: 32px; align-items: center; }
   @media (min-width: 900px) { .hero-grid { grid-template-columns: 1.1fr 0.9fr; } }
   .hero h1 { font-size: clamp(2rem, 4.4vw, 3.1rem); line-height: 1.08; letter-spacing: -0.03em; margin: 10px 0 16px; }
-  .eyebrow { display: inline-block; font-weight: 650; font-size: 0.9rem; color: var(--brand); background: var(--brand-soft); padding: 5px 12px; border-radius: 999px; margin: 0; }
+  .eyebrow { display: inline-block; font-weight: 650; font-size: 0.9rem; color: var(--brand); background: var(--brand-soft); padding: 5px 12px; border-radius: 4px; margin: 0; }
   .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin: 26px 0 14px; }
   .btn-lg { padding: 15px 26px; font-size: 1.05rem; box-shadow: 0 8px 20px -8px rgba(11, 111, 112, 0.55); }
   .trust { margin: 0; }

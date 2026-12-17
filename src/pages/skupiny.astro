@@ -18,11 +18,11 @@ const [main, ...rest] = GROUPS;
   </ul>
 </Page>
 <style>
-  .group-main { display: grid; gap: 6px; text-decoration: none; color: inherit; margin: 24px 0 36px; border-color: #b3e6e7; background: linear-gradient(135deg, #eefafa, #fff); }
+  .group-main { display: grid; gap: 6px; text-decoration: none; color: inherit; margin: 24px 0 36px; border-color: #b3e6e7; background: var(--surface); }
   .group-main strong { font-size: 1.35rem; }
   .group-main .btn { justify-self: start; margin-top: 8px; }
   .groups { list-style: none; padding: 0; display: grid; gap: 10px; }
   @media (min-width: 640px) { .groups { grid-template-columns: 1fr 1fr; } }
-  .groups a { display: grid; gap: 2px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; text-decoration: none; color: inherit; background: var(--surface); }
+  .groups a { display: grid; gap: 2px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 4px; text-decoration: none; color: inherit; background: var(--surface); }
   .groups a:hover { border-color: var(--brand); }
 </style>

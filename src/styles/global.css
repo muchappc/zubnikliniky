@@ -22,10 +22,10 @@
   --premium: #5b3fa8;
   --premium-soft: #f1ecfb;
   --focus: #00bec1;
-  --radius-s: 6px;
-  --radius-m: 12px;
+  --radius-s: 3px;
+  --radius-m: 4px;
   --wrap: 1120px;
-  --font: 'Onest', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   color-scheme: light;
 }
 
@@ -45,9 +45,9 @@ a { color: var(--brand); text-underline-offset: 3px; text-decoration-thickness: 
 a:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 
-h1, h2, h3 { line-height: 1.12; letter-spacing: -0.02em; margin: 0 0 0.5em; text-wrap: balance; }
-h1 { font-size: clamp(2rem, 1.3rem + 3vw, 3.4rem); font-weight: 800; letter-spacing: -0.035em; }
-h2 { font-size: clamp(1.4rem, 1.1rem + 1.2vw, 1.9rem); font-weight: 750; }
+h1, h2, h3 { line-height: 1.15; letter-spacing: -0.01em; margin: 0 0 0.5em; text-wrap: balance; }
+h1 { font-size: clamp(2rem, 1.3rem + 3vw, 3.3rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: clamp(1.4rem, 1.1rem + 1.2vw, 1.9rem); font-weight: 700; }
 h3 { font-size: 1.12rem; font-weight: 700; letter-spacing: -0.01em; }
 p { margin: 0 0 1em; max-width: 68ch; }
 .lead { font-size: 1.15rem; color: var(--ink-2); max-width: 60ch; }
@@ -62,12 +62,12 @@ p { margin: 0 0 1em; max-width: 68ch; }
 /* ---------- Tlačítka a formuláře ---------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  font: inherit; font-weight: 650; font-size: 1rem;
-  padding: 12px 20px; border-radius: 999px; border: 1.5px solid transparent;
+  font: inherit; font-weight: 600; font-size: 1rem;
+  padding: 11px 18px; border-radius: var(--radius-s); border: 1.5px solid transparent;
   background: var(--brand); color: var(--brand-ink); text-decoration: none; cursor: pointer;
   transition: background 0.15s;
 }
-.btn:hover { background: #02394a; text-decoration: none; box-shadow: 0 0 0 3px rgba(0,190,193,.25); }
+.btn:hover { background: #02394a; text-decoration: none; }
 .btn-ghost { background: transparent; color: var(--ink); border-color: var(--line); }
 .btn-ghost:hover { background: var(--surface); border-color: var(--accent); box-shadow: none; }
 .btn[disabled] { opacity: 0.6; cursor: progress; }
@@ -120,18 +120,18 @@ textarea { min-height: 120px; resize: vertical; }
 /* ---------- Semafor „nové pacienty" ---------- */
 .status {
   display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
-  font-size: 0.84rem; font-weight: 650; padding: 4px 10px 4px 8px; border-radius: 999px;
+  font-size: 0.84rem; font-weight: 600; padding: 3px 8px 3px 7px; border-radius: 2px;
   background: var(--unknown-soft); color: var(--ink-2);
 }
-.status::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--unknown); flex: none; }
+.status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--unknown); flex: none; }
 .status[data-tone='yes'] { background: var(--yes-soft); color: #176843; }
-.status[data-tone='yes']::before { background: var(--yes); box-shadow: 0 0 0 3px #bfe6d1; }
+.status[data-tone='yes']::before { background: var(--yes); }
 .status[data-tone='limited'] { background: var(--limited-soft); color: #7d5406; }
 .status[data-tone='limited']::before { background: var(--limited); }
 .status[data-tone='no'] { background: var(--no-soft); color: #86303a; }
 .status[data-tone='no']::before { background: var(--no); }
 
-.tag { display: inline-block; font-size: 0.8rem; font-weight: 600; padding: 2px 8px; border-radius: 4px; background: var(--line-2); color: var(--ink-2); }
+.tag { display: inline-block; font-size: 0.8rem; font-weight: 600; padding: 2px 7px; border-radius: 2px; background: var(--line-2); color: var(--ink-2); }
 .tag-premium { background: var(--premium-soft); color: var(--premium); }
 .stars { color: #c98a00; letter-spacing: 1px; }
 
@@ -157,8 +157,8 @@ textarea { min-height: 120px; resize: vertical; }
 
 /* ---------- Filtry ---------- */
 .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 14px 0; position: sticky; top: 0; background: var(--paper); z-index: 5; }
-.filters select { width: auto; padding: 8px 12px; font-size: 0.95rem; border-radius: 999px; }
-.toggle { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.95rem; padding: 7px 14px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--surface); cursor: pointer; margin: 0; }
+.filters select { width: auto; padding: 8px 12px; font-size: 0.95rem; border-radius: 4px; }
+.toggle { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.95rem; padding: 7px 14px; border: 1.5px solid var(--line); border-radius: 4px; background: var(--surface); cursor: pointer; margin: 0; }
 .toggle input { width: auto; margin: 0; accent-color: var(--yes); }
 .filters .count { margin-left: auto; color: var(--ink-2); font-size: 0.92rem; }
 
