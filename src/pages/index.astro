@@ -78,9 +78,8 @@ const posts = (await getCollection('poradna')).sort((a, b) => a.data.order - b.d
       <aside class="board" aria-label="Kolik zubařů bere nové pacienty">
         {answered.length >= 20 ? (
           <>
-            <h2 class="board-title">Kolik zubařů bere nové pacienty</h2>
-            <p class="idx-big">{nePct}&nbsp;%</p>
-            <p class="small idx-note">ordinací, které mi odpověděly, nové pacienty <strong>nebere</strong>. Ptám se jich průběžně, zatím {answered.length}&nbsp;odpovědí.</p>
+            <h2 class="idx-head"><span class="idx-big">{nePct}&nbsp;%</span> zubních ordinací nebere nové pacienty</h2>
+            <p class="small idx-note">Vychází z odpovědí ordinací, kterých se průběžně ptám (zatím {answered.length}). Kolik jich nebere v jednotlivých krajích:</p>
             {krajRows.length > 0 && (
               <ul class="idx-bars">
                 {krajRows.map((r) => <li><a href={`/kraj/${r.slug}`}>{r.name}</a><i style={`width:${Math.max(r.pct, 3)}%`}></i><span>{r.pct}&nbsp;%</span></li>)}
@@ -199,10 +198,11 @@ const posts = (await getCollection('poradna')).sort((a, b) => a.data.order - b.d
   .search-foot { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-top: 16px; }
   .board { border-left: 1px solid var(--line); padding: 4px 0 0 28px; }
   @media (max-width: 959px) { .board { border-left: 0; border-top: 2px solid var(--ink); padding: 20px 0 0; } }
-  .idx-big { font-size: 3.6rem; font-weight: 700; line-height: 1; letter-spacing: -0.03em; color: var(--no); margin: 0 0 8px; }
+  .idx-head { font-size: 1.35rem; line-height: 1.2; margin: 0 0 10px; }
+  .idx-big { display: block; font-size: 3.6rem; line-height: 1; letter-spacing: -0.03em; color: var(--no); margin-bottom: 4px; }
   .idx-note { margin: 0; }
   .idx-bars { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 8px; }
-  .idx-bars li { display: grid; grid-template-columns: 9.5em 1fr 3em; gap: 10px; align-items: center; font-size: 0.9rem; }
+  .idx-bars li { display: grid; grid-template-columns: 9.5em 1fr 3.2em; gap: 10px; align-items: center; font-size: 0.9rem; }
   .idx-bars a { color: var(--ink); text-decoration: none; }
   .idx-bars a:hover { text-decoration: underline; }
   .idx-bars i { display: block; height: 8px; background: var(--no); opacity: .8; }
