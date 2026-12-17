@@ -76,7 +76,7 @@ export const POST = handler(async (b, { ip }) => {
   const message = str(b.message, { max: 2000, name: 'Zpráva' });
   const type = TYPES[b.patient_type] ?? 'Jiné';
   const ins = INSURER_BY_CODE[b.insurer] ? `${INSURER_BY_CODE[b.insurer].short} (${b.insurer})` : 'neuvedeno / samoplátce';
-  if (!b.consent) throw new HttpError(400, 'Pro odeslání potřebujeme váš souhlas s předáním údajů ordinaci.');
+  if (!b.consent) throw new HttpError(400, 'Pro odeslání potřebuji váš souhlas s předáním údajů ordinaci.');
   const ih = ip ? hash(ip) : null;
   if (ih) {
     const { count } = await db().from('inquiries').select('id', { count: 'exact', head: true }).eq('ip_hash', ih).gte('created_at', new Date(Date.now() - 3600e3).toISOString());

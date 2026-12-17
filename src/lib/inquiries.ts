@@ -27,7 +27,7 @@ export async function notifyPatientNoContact(inquiryId: string, citySlug?: strin
   const tips = [
     alts.length
       ? `Tyto ordinace ve vašem okolí mi nedávno potvrdily, že nové pacienty berou:\n${altLines(alts)}`
-      : `Zkuste jiné ordinace v okolí – ty, u kterých víme, že berou nové pacienty, jsou na stránce města nahoře: ${cityUrl}`,
+      : `Zkuste jiné ordinace v okolí – ty, u kterých vím, že berou nové pacienty, jsou na stránce města nahoře: ${cityUrl}`,
     hyg
       ? `Dentální hygienu nabízí řada ordinací i samostatných hygienistek a nepotřebujete k ní smlouvu s pojišťovnou: ${siteUrl()}/obor/dentalni-hygiena`
       : `Nechte si zubaře zajistit přes pojišťovnu – zajistit vám ho je ze zákona její povinnost. Žádost za vás připravím a odešlu za 199 Kč: ${ZNP_URL()}`,

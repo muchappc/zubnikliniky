@@ -41,7 +41,7 @@ export function handler(fn: (body: any, ctx: { request: Request; ip: string }) =
     } catch (e) {
       if (e instanceof HttpError) return json({ error: e.message }, e.status);
       console.error(e);
-      return json({ error: 'Něco se pokazilo na naší straně. Zkuste to prosím za chvíli znovu.' }, 500);
+      return json({ error: 'Něco se pokazilo na mé straně. Zkuste to prosím za chvíli znovu.' }, 500);
     }
   };
 }
@@ -92,7 +92,7 @@ export const isUuid = (v: unknown) => typeof v === 'string' && /^[0-9a-f-]{36}$/
 export async function getClinic(id: unknown) {
   if (!isUuid(id)) throw new HttpError(400, 'Neznámá ordinace.');
   const { data } = await db().from('clinics').select('id, slug, display_name, email, premium, city, inquiry_optout, accepts_new, lat, lng').eq('id', id).maybeSingle();
-  if (!data) throw new HttpError(404, 'Ordinaci jsme nenašli.');
+  if (!data) throw new HttpError(404, 'Ordinaci jsem nenašel.');
   return data;
 }
 

@@ -12,7 +12,7 @@ faq:
   - q: "Ošetří mě nesmluvní zubař, když mám bolest?"
     a: "Ano. Neodkladnou péči, typicky při akutní bolesti, musí poskytnout i zubař bez smlouvy s vaší pojišťovnou. Plánovanou péči si ale u nesmluvního zubaře platíte sami."
   - q: "Jak zjistím, s jakými pojišťovnami má zubař smlouvu?"
-    a: "Zeptejte se v ordinaci, podívejte se na profil ordinace na zubnikliniky.cz, kde jsou smluvní pojišťovny uvedené, pokud je známe, nebo si ji vyhledejte v seznamu smluvních zařízení na webu své pojišťovny."
+    a: "Zeptejte se v ordinaci, podívejte se na profil ordinace na zubnikliniky.cz, kde jsou smluvní pojišťovny uvedené, pokud je znám, nebo si ji vyhledejte v seznamu smluvních zařízení na webu své pojišťovny."
 sources:
   - title: "VZP – Úhrada zubních výplní a endodoncie"
     url: "https://www.vzp.cz/o-nas/tiskove-centrum/otazky-tydne/uhrada-zubnich-vyplni-a-endodoncie"
@@ -49,7 +49,7 @@ Nesmluvní ordinace mívají kratší objednací lhůty, delší čas na pacient
 ## Jak poznat, jaký zubař to je
 
 1. **Zeptejte se přímo:** „Máte smlouvu s VZP (nebo s mou pojišťovnou)?“ Ne „berete pojišťovnu?“ – na to vám někdy odpoví ano i ordinace, která má smlouvu jen s jinou pojišťovnou.
-2. **Profil ordinace na zubnikliniky.cz** – u ordinací uvádím smluvní pojišťovny, pokud je známe, a vyhledávání umí [filtrovat podle pojišťovny](/hledat).
+2. **Profil ordinace na zubnikliniky.cz** – u ordinací uvádím smluvní pojišťovny, pokud je znám, a vyhledávání umí [filtrovat podle pojišťovny](/hledat).
 3. **Seznam smluvních zařízení** na webu vaší pojišťovny, případně její infolinka.
 
 ## Když smluvního zubaře nemůžete sehnat

@@ -6,7 +6,7 @@ export const prerender = false;
 
 export const POST = handler(async (b) => {
   const mail = email(b.email);
-  const ok = json({ ok: true, message: 'Pokud k této adrese evidujeme předplatné, poslal jsem na ni odkaz pro správu předplatného.' });
+  const ok = json({ ok: true, message: 'Pokud k této adrese eviduji předplatné, poslal jsem na ni odkaz pro správu předplatného.' });
   const { data } = await db().from('subscriptions').select('stripe_customer_id').ilike('email', mail).order('created_at', { ascending: false }).limit(1);
   const customer = data?.[0]?.stripe_customer_id;
   if (!customer) return ok;

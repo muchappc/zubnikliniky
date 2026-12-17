@@ -50,7 +50,7 @@ const cats = await getCategoryCounts();
       const score = (r: any) => { const n = fold(r[1] + ' ' + r[12]); return n.includes(full) ? 0 : q.every((w) => n.includes(w)) ? 1 : 2; };
       hits.sort((a, b) => score(a) - score(b));
     }
-    count.textContent = hits.length ? `Nalezeno: ${hits.length}` : 'Nic jsme nenašli. Zkuste uvolnit filtry nebo hledat jen část jména.';
+    count.textContent = hits.length ? `Nalezeno: ${hits.length}` : 'Nic jsem nenašel. Zkuste uvolnit filtry nebo hledat jen část jména.';
     out.innerHTML = hits.slice(0, 200).map((r) => `
       <li class="row" data-premium="${!!r[9]}"><a href="/zubar/${r[0]}"><div>
         <div class="row-name">${esc(r[1])}</div>

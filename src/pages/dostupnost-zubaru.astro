@@ -41,7 +41,7 @@ const ld = {
 <Page title={title} description={description} crumb="Index dostupnosti zubařů" noindex={total.n < 20}>
   <script type="application/ld+json" set:html={JSON.stringify(ld)} />
   <h1>Index dostupnosti zubařů</h1>
-  <p class="lead">Kolik zubních ordinací v Česku teď bere nové pacienty? Ptáme se přímo ordinací a jejich odpovědi tu průběžně sčítáme. Stav k {asOf}.</p>
+  <p class="lead">Kolik zubních ordinací v Česku teď bere nové pacienty? Ptám se přímo ordinací a jejich odpovědi tu průběžně sčítám. Stav k {asOf}.</p>
 
   <div class="kpis">
     <div class="kpi"><strong>{nePct} %</strong><span>ordinací, které odpověděly, nové pacienty nebere</span></div>
@@ -69,14 +69,14 @@ const ld = {
       </tbody>
     </table>
   </div>
-  <p class="small muted">Procenta ukazujeme jen u krajů s alespoň {MIN} odpověďmi. U ostatních je vzorek zatím příliš malý.</p>
+  <p class="small muted">Procenta ukazuji jen u krajů s alespoň {MIN} odpověďmi. U ostatních je vzorek zatím příliš malý.</p>
 
   <h2>Jak data vznikají</h2>
   <ul>
     <li>Katalog obsahuje všechny zubní ordinace z Národního registru poskytovatelů zdravotních služeb.</li>
-    <li>Ordinacím postupně posíláme dotaz, zda teď berou nové pacienty. Odpověď dají jedním kliknutím a kdykoli ji mohou změnit.</li>
-    <li>Do indexu počítáme jen ordinace, u kterých máme ověřenou odpověď. Nejde o reprezentativní výběr: ověřování začalo v Moravskoslezském, Olomouckém a Zlínském kraji a postupně pokračuje do dalších krajů.</li>
-    <li>Index aktualizujeme průběžně, jak přicházejí nové odpovědi.</li>
+    <li>Ordinacím postupně posílám dotaz, zda teď berou nové pacienty. Odpověď dají jedním kliknutím a kdykoli ji mohou změnit.</li>
+    <li>Do indexu počítám jen ordinace, u kterých mám ověřenou odpověď. Nejde o reprezentativní výběr: ověřování začalo v Moravskoslezském, Olomouckém a Zlínském kraji a postupně pokračuje do dalších krajů.</li>
+    <li>Index aktualizuji průběžně, jak přicházejí nové odpovědi.</li>
   </ul>
 
   <h2>Hledáte zubaře?</h2>

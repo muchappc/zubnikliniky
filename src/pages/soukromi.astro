@@ -5,27 +5,27 @@ import { SITE } from '../lib/site';
 <Page title="Ochrana osobních údajů" description="Jak zubnikliniky.cz zpracovává osobní údaje – recenze, poptávky termínů, formuláře pro ordinace." crumb="Ochrana osobních údajů">
   <h1>Ochrana osobních údajů</h1>
   <p>Správcem osobních údajů je {SITE.operatorDetails}, provozovatel webu {SITE.name}. Kontakt: <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>.</p>
-  <h2>Jaké údaje zpracováváme a proč</h2>
+  <h2>Jaké údaje zpracovávám a proč</h2>
   <ul>
-    <li><strong>Recenze:</strong> jméno nebo přezdívka (zveřejněno), e-mail (nezveřejněn – slouží k ověření recenze a ke kontaktu, pokud by recenze byla sporná), text a hodnocení. Právní základ: oprávněný zájem na provozu ověřených recenzí. Uchováváme po dobu zveřejnění recenze a 3 roky poté.</li>
-    <li><strong>Poptávka termínu:</strong> jméno, telefon, e-mail, pojišťovna a zpráva. Údaje předáme vybrané ordinaci, aby vás mohla objednat. Právní základ: váš souhlas. Uchováváme 12 měsíců.</li>
-    <li><strong>Formulář pro ordinace a kontaktní formulář:</strong> jméno, e-mail, telefon a obsah zprávy. Právní základ: oprávněný zájem a jednání o smlouvě. Uchováváme po dobu vyřízení a 3 roky poté.</li>
-    <li id="zubar-na-pojistovnu"><strong>Služba Zubař na pojišťovnu:</strong> jméno, příjmení, datum narození, pojišťovna, obec, e-mail a telefon. Údaje zpracovává Ing. Martin Mucha, IČO 03704629, jako správce, předává je vaší zdravotní pojišťovně v žádosti o zajištění zubaře a platební údaje zpracovává platební brána Stripe. Právní základ: plnění smlouvy. Uchováváme 3 roky kvůli případné reklamaci a vrácení peněz, účetní údaje po dobu stanovenou zákonem.</li>
+    <li><strong>Recenze:</strong> jméno nebo přezdívka (zveřejněno), e-mail (nezveřejněn – slouží k ověření recenze a ke kontaktu, pokud by recenze byla sporná), text a hodnocení. Právní základ: oprávněný zájem na provozu ověřených recenzí. Uchovávám po dobu zveřejnění recenze a 3 roky poté.</li>
+    <li><strong>Poptávka termínu:</strong> jméno, telefon, e-mail, pojišťovna a zpráva. Údaje předám vybrané ordinaci, aby vás mohla objednat. Právní základ: váš souhlas. Uchovávám 12 měsíců.</li>
+    <li><strong>Formulář pro ordinace a kontaktní formulář:</strong> jméno, e-mail, telefon a obsah zprávy. Právní základ: oprávněný zájem a jednání o smlouvě. Uchovávám po dobu vyřízení a 3 roky poté.</li>
+    <li id="zubar-na-pojistovnu"><strong>Služba Zubař na pojišťovnu:</strong> jméno, příjmení, datum narození, pojišťovna, obec, e-mail a telefon. Údaje zpracovává Ing. Martin Mucha, IČO 03704629, jako správce, předává je vaší zdravotní pojišťovně v žádosti o zajištění zubaře a platební údaje zpracovává platební brána Stripe. Právní základ: plnění smlouvy. Uchovávám 3 roky kvůli případné reklamaci a vrácení peněz, účetní údaje po dobu stanovenou zákonem.</li>
     <li><strong>Odběr e-mailů (FB skupina Hledám zubaře):</strong> e-mail, který zadáte na stránce /odber. Správcem je Ing. Martin Mucha, rozesílku zajišťuje Brevo. Právní základ: váš souhlas, potvrzený odkazem v e-mailu. Odhlásit se můžete kdykoli odkazem v každém e-mailu.</li>
-    <li><strong>Ochrana proti spamu:</strong> z IP adresy ukládáme pouze jednosměrný otisk (hash), ze kterého nelze adresu zpětně zjistit.</li>
+    <li><strong>Ochrana proti spamu:</strong> z IP adresy ukládám pouze jednosměrný otisk (hash), ze kterého nelze adresu zpětně zjistit.</li>
   </ul>
   <h2>Údaje o lékařích a ordinacích</h2>
-  <p>Jména lékařů a údaje o ordinacích přebíráme z veřejného Národního registru poskytovatelů zdravotních služeb. Pokud jste lékař a chcete údaje upravit nebo vznést námitku, napište nám.</p>
+  <p>Jména lékařů a údaje o ordinacích přebírám z veřejného Národního registru poskytovatelů zdravotních služeb. Pokud jste lékař a chcete údaje upravit nebo vznést námitku, napište mi.</p>
   <h2 id="cookies">Cookies a měření návštěvnosti</h2>
-  <p>Web nepoužívá reklamní cookies. Základní návštěvnost měříme službou Vercel Web Analytics, která funguje bez cookies a neukládá IP adresy ani nic, co by umožnilo poznat konkrétního návštěvníka. Počty zobrazení profilů a kliknutí na kontakty ordinací sčítáme anonymně po dnech, také bez cookies a bez ukládání IP adres.</p>
+  <p>Web nepoužívá reklamní cookies. Základní návštěvnost měřím službou Vercel Web Analytics, která funguje bez cookies a neukládá IP adresy ani nic, co by umožnilo poznat konkrétního návštěvníka. Počty zobrazení profilů a kliknutí na kontakty ordinací sčítám anonymně po dnech, také bez cookies a bez ukládání IP adres.</p>
   {import.meta.env.PUBLIC_GA_ID && (
     <>
-      <p><strong>Google Analytics</strong> (Google Ireland Ltd.) používáme jen tehdy, když k tomu v liště dáte souhlas. Ukládá analytické cookies (<code>_ga</code>, <code>_ga_*</code>) na dobu až 14 měsíců a slouží ke zjištění, které stránky jsou užitečné, odkud návštěvníci přicházejí a kolik z nich odešle poptávku. Reklamní funkce a sdílení dat pro reklamu jsou vypnuté. Údaje mohou být předány do USA v rámci rámce EU–USA pro ochranu osobních údajů. Právní základ: váš souhlas, který můžete kdykoli odvolat.</p>
+      <p><strong>Google Analytics</strong> (Google Ireland Ltd.) používám jen tehdy, když k tomu v liště dáte souhlas. Ukládá analytické cookies (<code>_ga</code>, <code>_ga_*</code>) na dobu až 14 měsíců a slouží ke zjištění, které stránky jsou užitečné, odkud návštěvníci přicházejí a kolik z nich odešle poptávku. Reklamní funkce a sdílení dat pro reklamu jsou vypnuté. Údaje mohou být předány do USA v rámci rámce EU–USA pro ochranu osobních údajů. Právní základ: váš souhlas, který můžete kdykoli odvolat.</p>
       <p><a href="#cookies" data-consent-open>Změnit nastavení cookies</a></p>
     </>
   )}
   <h2>Zpracovatelé</h2>
-  <p>Hosting webu: Vercel Inc. Databáze: Supabase (servery v EU). Odesílání e-mailů: Resend. Platby: Stripe. E-mailové rozesílky: Brevo.{import.meta.env.PUBLIC_GA_ID && ' Měření návštěvnosti se souhlasem: Google Analytics.'} Se všemi máme uzavřené smlouvy o zpracování osobních údajů v rámci jejich obchodních podmínek.</p>
+  <p>Hosting webu: Vercel Inc. Databáze: Supabase (servery v EU). Odesílání e-mailů: Resend. Platby: Stripe. E-mailové rozesílky: Brevo.{import.meta.env.PUBLIC_GA_ID && ' Měření návštěvnosti se souhlasem: Google Analytics.'} Se všemi mám uzavřené smlouvy o zpracování osobních údajů v rámci jejich obchodních podmínek.</p>
   <h2>Vaše práva</h2>
   <p>Máte právo na přístup ke svým údajům, jejich opravu, výmaz, omezení zpracování, přenositelnost a vznést námitku. Souhlas můžete kdykoli odvolat. Stížnost můžete podat u Úřadu pro ochranu osobních údajů (uoou.gov.cz).</p>
 </Page>

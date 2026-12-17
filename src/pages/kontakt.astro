@@ -4,12 +4,12 @@ import ApiForms from '../components/ApiForms.astro';
 import Honeypot from '../components/Honeypot.astro';
 import { SITE } from '../lib/site';
 ---
-<Page title="Kontakt" description="Napište nám – opravy údajů o ordinacích, informace o tom, kdo bere nové pacienty, spolupráce." crumb="Kontakt">
+<Page title="Kontakt" description="Napište mi – opravy údajů o ordinacích, informace o tom, kdo bere nové pacienty, spolupráce." crumb="Kontakt">
   <h1>Kontakt</h1>
-  <p class="lead">Víte, že některá ordinace začala nebo přestala brát nové pacienty? Našli jste chybu? Napište nám, údaj ověříme a opravíme.</p>
+  <p class="lead">Víte, že některá ordinace začala nebo přestala brát nové pacienty? Našli jste chybu? Napište mi, údaj ověřím a opravím.</p>
   <p>E-mail: <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a></p>
   <p>Jste z ordinace a chcete upravit její údaje? Použijte formulář na stránce <a href="/pro-zubare">Pro zubaře</a>.</p>
-  <form data-api="/api/report" class="panel" style="max-width:640px" data-ok="Děkujeme, zprávu máme.">
+  <form data-api="/api/report" class="panel" style="max-width:640px" data-ok="Děkuji, zprávu mám.">
     <input type="hidden" name="kind" value="data" />
     <Honeypot />
     <div class="field"><label for="k-msg">Zpráva</label><textarea id="k-msg" name="message" required minlength="5"></textarea></div>

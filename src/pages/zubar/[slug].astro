@@ -76,7 +76,7 @@ const titleStatus = c.accepts_new === 'ano' ? ' – bere nové pacienty' : c.acc
         <div class="row-tags">
           {c.categories.map((s) => <a class="tag" href={`/obor/${s}`}>{CATEGORY_BY_SLUG[s]?.name ?? s}</a>)}
           {c.is_clinic && <span class="tag">Klinika</span>}
-          {c.premium && <span class="tag tag-premium" title="Ordinace si u nás platí rozšířený profil. Na pořadí ve výpisech to nemá vliv.">Prémiový profil</span>}
+          {c.premium && <span class="tag tag-premium" title="Ordinace si tu platí rozšířený profil. Na pořadí ve výpisech to nemá vliv.">Prémiový profil</span>}
         </div>
         <h1>{c.display_name}</h1>
         <p class="muted">
@@ -111,8 +111,8 @@ const titleStatus = c.accepts_new === 'ano' ? ' – bere nové pacienty' : c.acc
               )}
             </div>
             <details class="report">
-              <summary>Údaje nesedí? Dejte nám vědět</summary>
-              <form data-api="/api/report" data-ok="Díky, údaje prověříme a opravíme.">
+              <summary>Údaje nesedí? Dejte mi vědět</summary>
+              <form data-api="/api/report" data-ok="Díky, údaje prověřím a opravím.">
                 <input type="hidden" name="kind" value="data" />
                 <input type="hidden" name="clinic_id" value={c.id} />
                 <Honeypot />
@@ -182,8 +182,8 @@ const titleStatus = c.accepts_new === 'ano' ? ' – bere nové pacienty' : c.acc
             ) : (
               <p class="muted">
                 {c.premium && c.email
-                  ? 'Poptávku pošleme přímo ordinaci. Ozve se vám telefonicky nebo e-mailem.'
-                  : 'Napište, co potřebujete. Poptávku předáme ordinaci a dáme vám vědět, jak odpověděla.'}
+                  ? 'Poptávku pošlu přímo ordinaci. Ozve se vám telefonicky nebo e-mailem.'
+                  : 'Napište, co potřebujete. Poptávku předám ordinaci a dám vám vědět, jak odpověděla.'}
               </p>
             )}
             {noContact && c.categories[0] !== 'dentalni-hygiena' && <ZnpCta variant="nocontact" />}
@@ -217,7 +217,7 @@ const titleStatus = c.accepts_new === 'ano' ? ' – bere nové pacienty' : c.acc
                 </select>
               </div>
               <div class="field"><label for="iq-msg">Zpráva (nepovinné)</label><textarea id="iq-msg" name="message" placeholder="Co potřebujete, kdy se vám to hodí…"></textarea></div>
-              <label class="check field"><input type="checkbox" name="consent" required /> <span>Souhlasím s předáním údajů této ordinaci za účelem objednání. <a href="/soukromi">Jak s údaji nakládáme</a></span></label>
+              <label class="check field"><input type="checkbox" name="consent" required /> <span>Souhlasím s předáním údajů této ordinaci za účelem objednání. <a href="/soukromi">Jak s údaji nakládám</a></span></label>
               {c.accepts_new !== 'ano' && <label class="check field"><input type="checkbox" name="referral" value="1" /> <span>Pokud mě tato ordinace nemůže přijmout, předejte poptávku až 2 ordinacím v okolí, které potvrdily, že berou nové pacienty (nepovinné).</span></label>}
               <button class="btn" type="submit">Odeslat poptávku</button>
             </form>
@@ -237,7 +237,7 @@ const titleStatus = c.accepts_new === 'ano' ? ' – bere nové pacienty' : c.acc
                   )}
                   <details class="report small">
                     <summary>Nahlásit recenzi</summary>
-                    <form data-api="/api/report" data-ok="Díky, recenzi posoudíme.">
+                    <form data-api="/api/report" data-ok="Díky, recenzi posoudím.">
                       <input type="hidden" name="kind" value="review" />
                       <input type="hidden" name="review_id" value={r.id} />
                       <input type="hidden" name="clinic_id" value={c.id} />
@@ -251,7 +251,7 @@ const titleStatus = c.accepts_new === 'ano' ? ' – bere nové pacienty' : c.acc
               ))}
             </ul>
 
-            <form data-api="/api/review" class="panel review-form" data-ok="Děkujeme! Poslali jsme vám e-mail s odkazem. Recenzi zveřejníme, až na něj kliknete.">
+            <form data-api="/api/review" class="panel review-form" data-ok="Děkuji! Poslal jsem vám e-mail s odkazem. Recenzi zveřejním, až na něj kliknete.">
               <h3>Napište recenzi</h3>
               <input type="hidden" name="clinic_id" value={c.id} />
               <Honeypot />
@@ -263,8 +263,8 @@ const titleStatus = c.accepts_new === 'ano' ? ' – bere nové pacienty' : c.acc
               </fieldset>
               <div class="field"><label for="rv-text">Vaše zkušenost</label><textarea id="rv-text" name="text" required minlength="20" maxlength="3000" placeholder="Jak probíhalo objednání, přístup personálu, ošetření, čekání…"></textarea></div>
               <div class="field-row">
-                <div class="field"><label for="rv-name">Jméno, které zobrazíme</label><input id="rv-name" name="author_name" required minlength="2" maxlength="60" autocomplete="given-name" placeholder="Např. Petra K." /></div>
-                <div class="field"><label for="rv-email">E-mail (pro ověření, nezobrazíme ho)</label><input id="rv-email" name="email" type="email" required autocomplete="email" /></div>
+                <div class="field"><label for="rv-name">Jméno, které zobrazím</label><input id="rv-name" name="author_name" required minlength="2" maxlength="60" autocomplete="given-name" placeholder="Např. Petra K." /></div>
+                <div class="field"><label for="rv-email">E-mail (pro ověření, nezobrazím ho)</label><input id="rv-email" name="email" type="email" required autocomplete="email" /></div>
               </div>
               <label class="check field"><input type="checkbox" name="consent" required /> <span>Potvrzuji, že píšu o vlastní zkušenosti s touto ordinací a souhlasím s <a href="/podminky">podmínkami</a>.</span></label>
               <button class="btn" type="submit">Odeslat recenzi</button>
@@ -281,7 +281,7 @@ const titleStatus = c.accepts_new === 'ano' ? ' – bere nové pacienty' : c.acc
               {showContact && c.web && <li><span class="k">Web</span><a href={c.web} target="_blank" rel="noopener" data-track="web">{c.web.replace(/^https?:\/\/(www\.)?/, '')}</a></li>}
               <li><span class="k">Adresa</span><span>{c.street}<br />{c.zip} {c.city}{c.city_part && c.city_part !== c.city && <><br /><span class="muted small">{c.city_part}</span></>}</span></li>
             </ul>
-            {!showContact && !noContact && <p class="small muted" style="margin:14px 0 0">Termín vám domluvíme: pošlete poptávku a předáme ji ordinaci.</p>}
+            {!showContact && !noContact && <p class="small muted" style="margin:14px 0 0">Termín vám domluvím: pošlete poptávku a předám ji ordinaci.</p>}
             {noContact && <p class="small muted" style="margin:14px 0 0">Kontakt na tuto ordinaci nemám. {accepting.length > 0 ? 'Níže najdete ověřené ordinace v okolí, které berou nové pacienty.' : 'Níže najdete, kde hledat dál.'}</p>}
             <div class="contact-actions">
               {showContact && c.phone && <a class="btn" href={`tel:${c.phone.replace(/\s/g, '')}`} data-track="phone">Zavolat</a>}

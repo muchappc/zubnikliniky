@@ -17,5 +17,5 @@ export const POST = handler(async (b) => {
     subject: kind === 'review' ? `Nahlášená recenze – ${name}` : name ? `Oprava údajů – ${name}` : 'Zpráva z kontaktního formuláře',
     text: `${message}\n\nOd: ${mail || 'neuvedeno'}\nAdministrace: ${siteUrl()}/admin#hlaseni`,
   });
-  return json({ ok: true, message: kind === 'review' ? 'Díky, recenzi posoudíme.' : 'Díky, zprávu máme a údaje prověříme.' });
+  return json({ ok: true, message: kind === 'review' ? 'Díky, recenzi posoudím.' : 'Díky, zprávu mám a údaje prověřím.' });
 });
