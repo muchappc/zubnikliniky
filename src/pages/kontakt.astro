@@ -7,7 +7,7 @@ import { SITE } from '../lib/site';
 <Page title="Kontakt" description="Napište mi – opravy údajů o ordinacích, informace o tom, kdo bere nové pacienty, spolupráce." crumb="Kontakt">
   <h1>Kontakt</h1>
   <p class="lead">Víte, že některá ordinace začala nebo přestala brát nové pacienty? Našli jste chybu? Napište mi, údaj ověřím a opravím.</p>
-  <p>E-mail: <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a></p>
+  <p>E-mail: <a href="mailto:info@zubnikliniky.cz">info@zubnikliniky.cz</a></p>
   <p>Jste z ordinace a chcete upravit její údaje? Použijte formulář na stránce <a href="/pro-zubare">Pro zubaře</a>.</p>
   <form data-api="/api/report" class="panel" style="max-width:640px" data-ok="Děkuji, zprávu mám.">
     <input type="hidden" name="kind" value="data" />
