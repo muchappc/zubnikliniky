@@ -4,13 +4,14 @@
 import Layout from '../../layouts/Layout.astro';
 import ApiForms from '../../components/ApiForms.astro';
 import { db, verifyClinicLink, clinicLink, sendMail, adminEmail, triggerRebuild, siteUrl, type ClinicAction } from '../../lib/server';
+import { referInquiry } from '../../lib/inquiries';
 export const prerender = false;
 
 const u = Astro.url;
 const action = verifyClinicLink(u.searchParams.get('c'), u.searchParams.get('a'), u.searchParams.get('t'));
 let clinic: any = null;
 if (action) {
-  const { data } = await db().from('clinics').select('id, slug, display_name, email, web, premium, accepts_new, inquiry_optout, city, kraj').eq('id', u.searchParams.get('c')).maybeSingle();
+  const { data } = await db().from('clinics').select('id, slug, display_name, email, web, premium, accepts_new, inquiry_optout, city, kraj, referral_consent_at').eq('id', u.searchParams.get('c')).maybeSingle();
   clinic = data;
 }
 const LABEL: Record<ClinicAction, string> = { ano: 'Ano, beru nové pacienty', omezene: 'Nové pacienty beru jen omezeně', ne: 'Nové pacienty teď neberu', odhlasit: 'Nechci dostávat poptávky z webu', stop: 'Nechci dostávat další e-maily' };
@@ -31,13 +32,20 @@ if (clinic && Astro.request.method === 'POST') {
       accepts_new_by_clinic: true, accepts_new_note: note || null, inquiry_optout: false,
       ...(form.get('offer') ? { offer_consent_at: new Date().toISOString() } : {}),
       ...(form.get('group') && (action === 'ano' || action === 'omezene') ? { group_post_consent_at: new Date().toISOString() } : {}),
+      ...(action === 'ano' || action === 'omezene' ? { referral_consent_at: form.get('referral') ? (clinic.referral_consent_at ?? new Date().toISOString()) : null } : {}),
     }).eq('id', clinic.id);
     if (clinic.accepts_new !== action) await triggerRebuild();
+    // Ordinace nebere: nedávné poptávky pacientů, kteří souhlasili, předám ordinacím v okolí.
+    if (action === 'ne') {
+      const { data: open } = await db().from('inquiries').select('id').eq('clinic_id', clinic.id).eq('referral_ok', true)
+        .gte('created_at', new Date(Date.now() - 14 * 864e5).toISOString()).neq('status', 'done').limit(10);
+      for (const q of open ?? []) await referInquiry(q.id, 'ordinace-odmitla').catch(() => null);
+    }
   }
   if (adminEmail().length) await sendMail({
     to: adminEmail(),
     subject: `[ordinace] ${clinic.display_name}: ${LABEL[action!]}`,
-    text: `${clinic.display_name}, ${clinic.city}\nPotvrdila: ${LABEL[action!]}${note ? `\nPoznámka: ${note}` : ''}${form.get('offer') ? '\nChce e-mailem nabídku: ANO' : ''}${form.get('group') ? '\nChce zveřejnit ve FB skupině: ANO' : ''}\nPředchozí stav: ${clinic.accepts_new ?? 'neověřeno'}\n\nProfil: ${siteUrl()}/zubar/${clinic.slug}\nWeb ordinace: ${clinic.web || '— nemá'}\nPrémium: ${clinic.premium ? 'ano' : 'ne'}`,
+    text: `${clinic.display_name}, ${clinic.city}\nPotvrdila: ${LABEL[action!]}${note ? `\nPoznámka: ${note}` : ''}${form.get('offer') ? '\nChce e-mailem nabídku: ANO' : ''}${form.get('group') ? '\nChce zveřejnit ve FB skupině: ANO' : ''}${form.get('referral') ? '\nChce poptávky z okolí: ANO' : ''}\nPředchozí stav: ${clinic.accepts_new ?? 'neověřeno'}\n\nProfil: ${siteUrl()}/zubar/${clinic.slug}\nWeb ordinace: ${clinic.web || '— nemá'}\nPrémium: ${clinic.premium ? 'ano' : 'ne'}`,
   });
   groupWanted = !!form.get('group') && (action === 'ano' || action === 'omezene');
   done = true;
@@ -69,6 +77,11 @@ const noWeb = clinic && !clinic.web;
               <>
                 <p class="big">{LABEL[action!]}</p>
                 {action !== 'ne' && <label class="small">Upřesnění pro pacienty (nepovinné)<input name="note" maxlength="300" placeholder={action === 'omezene' ? 'Např. jen děti, jen pojištěnci VZP, objednací doba 2 měsíce…' : 'Např. objednávky telefonicky po–pá 8–12'} /></label>}
+                {(action === 'ano' || action === 'omezene') && (
+                  <div class="why referral">
+                    <label class="chk small" style="display:flex;gap:8px;align-items:flex-start;margin:0"><input type="checkbox" name="referral" value="1" checked={!!clinic.referral_consent_at} style="width:auto;margin-top:3px" /> <span><strong>Zdarma: posílejte mi i pacienty z okolí.</strong> Když pacient pošle poptávku ordinaci ve vašem okolí, která ho nemůže přijmout, a souhlasí s předáním, pošlu ji vám (spolu s nejvýš jednou další ordinací). Vypnout to jde kdykoli, stačí mi napsat.</span></label>
+                  </div>
+                )}
                 {!clinic.premium && (
                   <div class="why">
                     <p class="eyebrow small" style="margin:0 0 4px">Volitelné</p>

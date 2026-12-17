@@ -218,6 +218,7 @@ const titleStatus = c.accepts_new === 'ano' ? ' – bere nové pacienty' : c.acc
               </div>
               <div class="field"><label for="iq-msg">Zpráva (nepovinné)</label><textarea id="iq-msg" name="message" placeholder="Co potřebujete, kdy se vám to hodí…"></textarea></div>
               <label class="check field"><input type="checkbox" name="consent" required /> <span>Souhlasím s předáním údajů této ordinaci za účelem objednání. <a href="/soukromi">Jak s údaji nakládáme</a></span></label>
+              {c.accepts_new !== 'ano' && <label class="check field"><input type="checkbox" name="referral" value="1" /> <span>Pokud mě tato ordinace nemůže přijmout, předejte poptávku až 2 ordinacím v okolí, které potvrdily, že berou nové pacienty (nepovinné).</span></label>}
               <button class="btn" type="submit">Odeslat poptávku</button>
             </form>
             </details>
