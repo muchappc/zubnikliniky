@@ -180,7 +180,7 @@ const titleStatus = c.accepts_new === 'ano' ? ' – bere nové pacienty' : c.acc
                   : 'Napište, co potřebujete. Poptávku předáme ordinaci a dáme vám vědět, jak odpověděla.'}
               </p>
             )}
-            {noContact && !c.categories.includes('dentalni-hygiena') && <ZnpCta variant="nocontact" />}
+            {noContact && c.categories[0] !== 'dentalni-hygiena' && <ZnpCta variant="nocontact" />}
             <details class="iq-wrap" open={!noContact} data-collapsible={String(noContact)}>
               <summary>Přesto poslat poptávku této ordinaci (zkusím kontakt dohledat, nemusí se to podařit)</summary>
             <form data-api="/api/inquiry" class="panel" data-ok="Hotovo, poptávku jsem přijal. Potvrzení najdete v e-mailu.">
