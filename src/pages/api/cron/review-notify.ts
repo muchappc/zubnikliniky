@@ -5,6 +5,9 @@
 import { db, adminEmail } from '../../../lib/server';
 import { notifyClinicOfReview } from '../../../lib/reviews';
 export const prerender = false;
+// Ordinace, kterým se při jednorázovém doplnění upozornění neposílá (rozhodnutí správce 21. 12. 2026).
+// Na budoucí recenze upozornění dostávají normálně.
+const BACKFILL_SKIP = new Set(['b5cab8cd-5e20-4ab4-b586-e5b06882a7a6']); // DENTICS DR. BARAN, Ostrava
 const env = (k: string) => process.env[k] ?? (import.meta.env as any)[k] ?? '';
 
 export const GET = async ({ request }: { request: Request }) => {
@@ -17,8 +20,10 @@ export const GET = async ({ request }: { request: Request }) => {
   const { data, error } = await db().from('reviews').select('id, clinic_id, rating, verified_at')
     .eq('status', 'published').is('clinic_notified_at', null).gte('verified_at', '2026-12-01').order('verified_at').limit(50);
   if (error) return new Response(error.message, { status: 500 });
-  if (!q.get('send')) return Response.json({ dryRun: true, count: data?.length ?? 0, reviews: data });
+  const todo = (data ?? []).filter((r) => !BACKFILL_SKIP.has(r.clinic_id));
+  const skipped = (data ?? []).filter((r) => BACKFILL_SKIP.has(r.clinic_id)).map((r) => r.id);
+  if (!q.get('send')) return Response.json({ dryRun: true, count: todo.length, reviews: todo, skipped });
   const out: Record<string, string> = {};
-  for (const r of data ?? []) out[r.id] = await notifyClinicOfReview(r.id);
-  return Response.json({ sent: out });
+  for (const r of todo) out[r.id] = await notifyClinicOfReview(r.id);
+  return Response.json({ sent: out, skipped });
 };

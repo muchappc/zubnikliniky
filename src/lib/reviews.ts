@@ -5,7 +5,7 @@ import { db, sendMail, adminEmail, siteUrl, clinicLink, reviewReplyLink, escapeH
 const FROM = 'Martin Mucha – zubnikliniky.cz <martin@overeni.zubnikliniky.cz>';
 const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n);
 
-type Clinic = { id: string; slug: string; display_name: string; city: string; email: string | null; hidden: boolean; mail_optout_at: string | null; accepts_new: string | null; accepts_new_by_clinic: boolean | null; categories: string[] | null; review_notify_off?: boolean | null };
+type Clinic = { id: string; slug: string; display_name: string; city: string; email: string | null; hidden: boolean; mail_optout_at: string | null; accepts_new: string | null; accepts_new_by_clinic: boolean | null; categories: string[] | null };
 type Review = { id: string; clinic_id: string; author_name: string; rating: number; text: string; status: string; clinic_reply: string | null };
 
 export function reviewMail(r: Review, c: Clinic) {
@@ -37,7 +37,7 @@ ${askStatus ? `<p style="margin-top:22px">A jedna drobnost: u vaší ordinace za
 async function load(reviewId: string) {
   const { data: r } = await db().from('reviews').select('id, clinic_id, author_name, rating, text, status, clinic_reply').eq('id', reviewId).maybeSingle();
   if (!r) return null;
-  const { data: c } = await db().from('clinics').select('id, slug, display_name, city, email, hidden, mail_optout_at, accepts_new, accepts_new_by_clinic, categories, review_notify_off').eq('id', r.clinic_id).maybeSingle();
+  const { data: c } = await db().from('clinics').select('id, slug, display_name, city, email, hidden, mail_optout_at, accepts_new, accepts_new_by_clinic, categories').eq('id', r.clinic_id).maybeSingle();
   return c ? { r: r as Review, c: c as Clinic } : null;
 }
 
@@ -54,7 +54,6 @@ export async function notifyClinicOfReview(reviewId: string, opts: { previewTo?:
   const to = (c.email ?? '').trim().toLowerCase();
   if (r.status !== 'published') return 'not-published';
   if (c.hidden || c.mail_optout_at) return 'optout';
-  if (c.review_notify_off) return 'excluded'; // ordinace, kterým upozornění na recenze neposílám (např. Dentics – klient)
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) return 'no-email';
   // nejdřív „zamknout“ (ať se při souběhu nepošle dvakrát), při chybě odeslání zámek vrátit
   const now = new Date().toISOString();
