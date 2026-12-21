@@ -64,3 +64,18 @@ export async function notifyClinicOfReview(reviewId: string, opts: { previewTo?:
   if (!ok) { await db().from('reviews').update({ clinic_notified_at: null }).eq('id', r.id); return 'mail-failed'; }
   return 'sent';
 }
+
+// Doplnění: zveřejněné recenze, ke kterým upozornění ještě neodešlo (dosavadní recenze, nebo když e-mail selhal).
+// Volá hodinový cron (/api/cron/rebuild). Jen recenze ověřené od 1. 12. 2026 a nejvýš 30 dní staré, max. 10 za běh.
+// Dentics: upozornění na recenze z doby před nasazením (21. 12. 2026) neposílat – rozhodnutí správce; na nové ano.
+const SKIP_BEFORE: Record<string, string> = { 'b5cab8cd-5e20-4ab4-b586-e5b06882a7a6': '2026-12-21' }; // DENTICS DR. BARAN, Ostrava
+export async function notifyPendingReviews() {
+  const since = new Date(Math.max(Date.parse('2026-12-01'), Date.now() - 30 * 864e5)).toISOString();
+  const { data, error } = await db().from('reviews').select('id, clinic_id, verified_at')
+    .eq('status', 'published').is('clinic_notified_at', null).gte('verified_at', since).order('verified_at').limit(20);
+  if (error) return { error: error.message };
+  const out: Record<string, string> = {};
+  for (const r of (data ?? []).filter((r) => !(SKIP_BEFORE[r.clinic_id] && r.verified_at < SKIP_BEFORE[r.clinic_id])).slice(0, 10))
+    out[r.id] = await notifyClinicOfReview(r.id).catch((e) => 'error: ' + (e as Error).message);
+  return out;
+}
