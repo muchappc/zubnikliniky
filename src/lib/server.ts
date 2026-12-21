@@ -75,6 +75,16 @@ export function verifyInquiryFeedback(inquiryId: unknown, answer: unknown, t: un
   return a.length === b.length && timingSafeEqual(a, b) ? (answer as InquiryFeedback) : null;
 }
 
+// Podepsaný odkaz pro ordinaci – odpověď na jednu konkrétní recenzi (bez přihlašování, lze použít opakovaně k úpravě).
+const signReview = (reviewId: string) =>
+  createHmac('sha256', env('HASH_SALT') + '|review-reply').update(reviewId).digest('base64url').slice(0, 32);
+export const reviewReplyLink = (reviewId: string) => `${siteUrl()}/ordinace/odpoved-na-recenzi?r=${reviewId}&t=${signReview(reviewId)}`;
+export function verifyReviewReply(reviewId: unknown, t: unknown): boolean {
+  if (!isUuid(reviewId) || typeof t !== 'string') return false;
+  const a = Buffer.from(signReview(reviewId as string)), b = Buffer.from(t);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 export function str(v: unknown,{ min = 0, max = 2000, name = 'Pole' } = {}) {
   const s = String(v ?? '').trim();
   if (s.length < min) throw new HttpError(400, min <= 1 ? `${name} je povinné.` : `${name} je příliš krátké (alespoň ${min} znaků).`);

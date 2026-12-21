@@ -1,0 +1,97 @@
+---
+// Odpověď ordinace na recenzi z podepsaného odkazu v e-mailu „Nová recenze“.
+// GET jen zobrazí formulář (odkazy otevírají i antivirové skenery), uloží se až po odeslání (POST).
+import Layout from '../../layouts/Layout.astro';
+import { db, verifyReviewReply, sendMail, adminEmail, triggerRebuild, siteUrl } from '../../lib/server';
+export const prerender = false;
+
+const u = Astro.url;
+const rid = u.searchParams.get('r');
+const valid = verifyReviewReply(rid, u.searchParams.get('t'));
+let review: any = null, clinic: any = null;
+if (valid) {
+  const { data } = await db().from('reviews').select('id, clinic_id, author_name, rating, text, status, clinic_reply, created_at').eq('id', rid).maybeSingle();
+  if (data && data.status === 'published') {
+    review = data;
+    const { data: c } = await db().from('clinics').select('id, slug, display_name, city').eq('id', data.clinic_id).maybeSingle();
+    clinic = c;
+  }
+}
+let done = false, removed = false, error = '';
+let value = review?.clinic_reply ?? '';
+if (review && clinic && Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  value = String(form.get('reply') ?? '').trim();
+  if (value && value.length < 10) error = 'Odpověď je příliš krátká (alespoň 10 znaků).';
+  else if (value.length > 1500) error = 'Odpověď je příliš dlouhá (nejvýše 1 500 znaků).';
+  else if (/https?:\/\/|www\./i.test(value)) error = 'Odpověď prosím bez odkazů.';
+  else {
+    const { error: e } = await db().from('reviews').update({ clinic_reply: value || null, clinic_reply_at: value ? new Date().toISOString() : null }).eq('id', review.id);
+    if (e) error = 'Uložení se nepovedlo. Zkuste to prosím za chvíli znovu.';
+    else {
+      await triggerRebuild();
+      if (adminEmail().length) await sendMail({
+        to: adminEmail(),
+        subject: `[recenze] ${clinic.display_name}: ${value ? 'odpověď ordinace' : 'odpověď smazána'}`,
+        text: `${clinic.display_name}, ${clinic.city}\nRecenze (${review.rating}★, ${review.author_name}):\n${review.text}\n\nOdpověď ordinace:\n${value || '— smazána'}\n\nProfil: ${siteUrl()}/zubar/${clinic.slug}#recenze\nModerace: ${siteUrl()}/admin#recenze`,
+      });
+      done = true; removed = !value;
+    }
+  }
+}
+const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n);
+---
+<Layout title="Odpověď na recenzi | zubnikliniky.cz" description="Odpověď ordinace na recenzi na zubnikliniky.cz" noindex>
+  <section class="section" style="padding-top:28px">
+    <div class="wrap" style="max-width:760px">
+      {!(review && clinic) && (
+        <>
+          <h1>Odkaz nefunguje</h1>
+          <p>Odkaz je neplatný nebo neúplný, případně recenze už není zveřejněná. Zkuste ho prosím zkopírovat z e-mailu celý, nebo mi napište na <a href="mailto:leady@zubnikliniky.cz">leady@zubnikliniky.cz</a>.</p>
+        </>
+      )}
+
+      {review && clinic && (
+        <div class={`panel confirm${done ? ' ok' : ''}`}>
+          <p class="eyebrow small">{clinic.display_name}, {clinic.city}</p>
+          {done ? (
+            <>
+              <h1>Děkuji, mám to.</h1>
+              <p>{removed ? 'Odpověď jsem z profilu odstranil.' : 'Odpověď se pod recenzí na vašem profilu objeví nejpozději do hodiny.'} <a href={`/zubar/${clinic.slug}#recenze`}>Zobrazit profil →</a></p>
+              <p class="small muted">Upravit ji můžete kdykoli stejným odkazem z e-mailu.</p>
+            </>
+          ) : (
+            <>
+              <h1>{review.clinic_reply ? 'Upravit odpověď na recenzi' : 'Odpovědět na recenzi'}</h1>
+              <div class="quote">
+                <p class="small"><span class="stars">{stars(review.rating)}</span> <strong>{review.author_name}</strong></p>
+                <p>{review.text}</p>
+              </div>
+              <form method="post">
+                <label>Vaše odpověď (zobrazí se veřejně pod recenzí jako „Odpověď ordinace“)
+                  <textarea name="reply" rows="5" maxlength="1500" placeholder="Např. Děkujeme za milá slova, budeme se těšit na další návštěvu.">{value}</textarea>
+                </label>
+                {error && <p class="err">{error}</p>}
+                <p class="small muted">Prosím bez odkazů a bez údajů o zdravotním stavu pacienta.{review.clinic_reply && ' Když pole vymažete a uložíte, odpověď z profilu zmizí.'}</p>
+                <button class="btn" type="submit">{review.clinic_reply ? 'Uložit odpověď' : 'Zveřejnit odpověď'}</button>
+              </form>
+            </>
+          )}
+        </div>
+      )}
+      <p class="small muted" style="margin-top:18px">Martin Mucha, zubnikliniky.cz · <a href="mailto:leady@zubnikliniky.cz">leady@zubnikliniky.cz</a></p>
+    </div>
+  </section>
+</Layout>
+<style>
+  .confirm { padding: 26px 28px; }
+  .confirm h1 { font-size: 1.6rem; margin: 4px 0 14px; }
+  .confirm.ok { border-color: #b3e6e7; background: var(--surface); }
+  .confirm label { display: block; margin-bottom: 10px; }
+  .confirm textarea { width: 100%; margin-top: 6px; }
+  .eyebrow { font-weight: 650; color: var(--accent-ink); margin: 0; }
+  .quote { background: #f2f8f8; border-radius: 4px; padding: 14px 18px; margin: 0 0 18px; }
+  .quote p { margin: 0 0 6px; white-space: pre-line; }
+  .stars { color: #b7791f; }
+  .err { color: #b42318; font-weight: 600; }
+</style>

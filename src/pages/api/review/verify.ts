@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { db, triggerRebuild } from '../../../lib/server';
+import { notifyClinicOfReview } from '../../../lib/reviews';
 export const prerender = false;
 
 export const GET: APIRoute = async ({ url, redirect }) => {
@@ -10,5 +11,7 @@ export const GET: APIRoute = async ({ url, redirect }) => {
     .eq('verify_token', t).eq('status', 'pending').gte('created_at', week).select('id');
   if (!data?.length) return redirect('/recenze/neplatny-odkaz', 302);
   await triggerRebuild();
+  // Ordinaci dát vědět o nové recenzi (s odkazem na odpověď). Chyba tady nesmí rozbít ověření pacienta.
+  await notifyClinicOfReview(data[0].id).catch((e) => console.error('[review-notify]', e));
   return redirect('/recenze/overeno', 302);
 };
