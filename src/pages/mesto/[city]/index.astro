@@ -3,16 +3,16 @@ import Layout from '../../../layouts/Layout.astro';
 import Breadcrumbs from '../../../components/Breadcrumbs.astro';
 import ZnpCta from '../../../components/ZnpCta.astro';
 import ClinicList from '../../../components/ClinicList.astro';
-import { getCities, getParts, type Place } from '../../../lib/data';
+import { getCities, getParts, getCtvrti, type Place, type Ctvrt } from '../../../lib/data';
 import { CATEGORIES, locative, plural, KRAJ_BY_NAME } from '../../../lib/taxonomy.mjs';
 import { summary } from '../../../lib/text';
 import Faq from '../../../components/Faq.astro';
 
 export async function getStaticPaths() {
   const cities = await getCities();
-  return Promise.all(cities.map(async (city) => ({ params: { city: city.slug }, props: { city, parts: await getParts(city.slug), others: cities.filter((c) => c.slug !== city.slug && c.kraj_slug === city.kraj_slug).slice(0, 12) } })));
+  return Promise.all(cities.map(async (city) => ({ params: { city: city.slug }, props: { city, parts: await getParts(city.slug), ctvrti: await getCtvrti(city.slug), others: cities.filter((c) => c.slug !== city.slug && c.kraj_slug === city.kraj_slug).slice(0, 12) } })));
 }
-const { city, parts, others } = Astro.props as { city: Place; parts: Place[]; others: Place[] };
+const { city, parts, ctvrti, others } = Astro.props as { city: Place; parts: Place[]; ctvrti: Ctvrt[]; others: Place[] };
 const loc = locative(city.name);
 const month = new Date().toLocaleDateString('cs-CZ', { month: 'long', year: 'numeric', timeZone: 'Europe/Prague' });
 const accepting = city.clinics.filter((c) => c.accepts_new === 'ano' || c.accepts_new === 'omezene').length;
@@ -30,6 +30,12 @@ const catLinks = CATEGORIES.map((c) => ({ ...c, n: city.clinics.filter((x) => x.
         <nav aria-label="Části města" class="subnav">
           <span class="muted small">Části města:</span>
           {parts.map((p) => <a href={`/mesto/${city.slug}/${p.slug}`}>{p.name} <span class="muted">({p.count})</span></a>)}
+        </nav>
+      )}
+      {ctvrti.length > 0 && (
+        <nav aria-label="Čtvrti" class="subnav" id="ctvrti">
+          <span class="muted small">Čtvrti:</span>
+          {ctvrti.map((q) => <a href={`/mesto/${city.slug}/${q.slug}`}>{q.name} <span class="muted">({q.count})</span></a>)}
         </nav>
       )}
       {catLinks.length > 0 && (

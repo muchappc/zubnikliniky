@@ -1,3 +1,4 @@
+import { BRNO_LOCATIVE } from './ctvrti.mjs';
 // Sdílené číselníky – používá je importní skript i web.
 
 export const CATEGORIES = [
@@ -148,6 +149,7 @@ const LOCATIVE_CZ = {
 };
 export function locative(name) {
   if (LOCATIVE[name]) return LOCATIVE[name];
+  if (BRNO_LOCATIVE[name]) return BRNO_LOCATIVE[name];
   if (LOCATIVE_CZ[name]) return LOCATIVE_CZ[name];
   const p = String(name).match(/^Praha (\d+)$/);
   if (p) return `v Praze ${p[1]}`;

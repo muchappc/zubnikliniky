@@ -8,7 +8,7 @@ import ClinicRow from '../../components/ClinicRow.astro';
 import ClosedClinicPage from '../../components/ClosedClinicPage.astro';
 import ApiForms from '../../components/ApiForms.astro';
 import Honeypot from '../../components/Honeypot.astro';
-import { getClinics, getReviews, getNearby, getNearbyAccepting, getMerged, getClosed, type Clinic, type ClosedClinic } from '../../lib/data';
+import { getClinics, getReviews, getNearby, getNearbyAccepting, getMerged, getClosed, getCtvrti, type Clinic, type ClosedClinic } from '../../lib/data';
 import { CATEGORY_BY_SLUG, INSURERS, INSURER_BY_CODE, locative, plural } from '../../lib/taxonomy.mjs';
 import { SITE } from '../../lib/site';
 
@@ -26,6 +26,8 @@ const closedClinic = (Astro.props as any).closed as ClosedClinic | undefined;
 const { c } = (closedClinic ? { c: closedClinic } : Astro.props) as { c: Clinic };
 const reviews = closedClinic ? [] : await getReviews(c.id);
 const nearby = closedClinic ? [] : await getNearby(c, 5);
+// Pražská čtvrť s vlastní stránkou (odkaz pod „v okolí“).
+const ctvrt = !closedClinic && c.ctvrt_slug ? (await getCtvrti(c.city_slug)).find((q) => q.slug === c.ctvrt_slug) : undefined;
 const mainCat = CATEGORY_BY_SLUG[c.categories[0]];
 const address = `${c.street}, ${c.zip} ${c.city}`;
 const place = c.city_part && c.city_part !== c.city ? `${c.city} – ${c.city_part}` : c.city;
@@ -301,7 +303,7 @@ const titleStatus = c.accepts_new === 'ano' ? ' – bere nové pacienty' : c.acc
       <div class="wrap">
         <h2>{mainCat?.plural ?? 'Ordinace'} v okolí</h2>
         <ul class="list">{nearby.map(({ clinic, km }) => <ClinicRow c={clinic} km={km} />)}</ul>
-        <p style="margin-top:16px"><a href={`/mesto/${c.city_slug}${c.categories[0] !== 'zubar' ? `?obor=${c.categories[0]}` : ''}`}>Všechny {mainCat?.plural.toLowerCase() ?? 'ordinace'} {locative(c.city)}</a></p>
+        <p style="margin-top:16px">{ctvrt && <><a href={`/mesto/${c.city_slug}/${ctvrt.slug}`}>Zubaři {ctvrt.loc}</a> · </>}<a href={`/mesto/${c.city_slug}${c.categories[0] !== 'zubar' ? `?obor=${c.categories[0]}` : ''}`}>Všechny {mainCat?.plural.toLowerCase() ?? 'ordinace'} {locative(c.city)}</a></p>
       </div>
     </section>
   )}
