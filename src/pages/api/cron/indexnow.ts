@@ -3,7 +3,7 @@
 // a které už jsou v hotovém buildu: okno (site_state.indexnow_at, site_state.last_rebuild_at], build musí běžet aspoň 15 minut.
 // K profilu přidá stránku města, části města a kraje, kde se ordinace zobrazuje.
 import { db, siteUrl, sendMail, adminEmail } from '../../../lib/server';
-import { getClinics } from '../../../lib/data';
+import { getClinics, getCtvrti } from '../../../lib/data';
 import { indexNowKey, submitUrls } from '../../../lib/indexnow';
 export const prerender = false;
 const env = (k: string) => process.env[k] ?? (import.meta.env as any)[k] ?? '';
@@ -35,12 +35,14 @@ export const GET = async ({ request }: { request: Request }) => {
   const urls: string[] = [];
   if (changed?.length) {
     const live = new Map((await getClinics()).map((c) => [c.id, c]));
+    const ctvrti = new Set((await getCtvrti('praha')).map((q) => q.slug));
     for (const ch of changed) {
       urls.push(`${base}/zubar/${ch.slug}`); // i skrytý/sloučený profil – vyhledávač si ověří 404 nebo přesměrování
       const c = live.get(ch.id);
       if (!c) continue;
       urls.push(`${base}/mesto/${c.city_slug}`, `${base}/kraj/${c.kraj_slug}`);
       if (c.city_part && c.part_slug) urls.push(`${base}/mesto/${c.city_slug}/${c.part_slug}`);
+      if (c.ctvrt_slug && ctvrti.has(c.ctvrt_slug)) urls.push(`${base}/mesto/${c.city_slug}/${c.ctvrt_slug}`);
     }
   }
 

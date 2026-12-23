@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 import { slugify, CATEGORIES, OSTRAVA_PARTS_BY_ZIP, KRAJE, KRAJ_BY_NAME } from './taxonomy.mjs';
+import { BRNO_PARTS_BY_ZIP, prahaCtvrt, PRAHA_CTVRTI } from './ctvrti.mjs';
 
 export interface Clinic {
   id: string;
@@ -18,6 +19,8 @@ export interface Clinic {
   zip: string;
   city: string;
   city_part: string;
+  ctvrt?: string; // pražská čtvrť (přibližně podle polohy), viz ctvrti.mjs
+  ctvrt_slug?: string;
   okres: string;
   kraj: string;
   lat: number | null;
@@ -135,7 +138,9 @@ async function load() {
   };
   const enrich = (c: any): Clinic => {
     const s = stats.get(c.id);
-    const part = c.city_part || (/^ostrava$/i.test(c.city) ? OSTRAVA_PARTS_BY_ZIP[String(c.zip).replace(/\s/g, '')] ?? '' : '');
+    const zip = String(c.zip).replace(/\s/g, '');
+    const part = c.city_part || (/^ostrava$/i.test(c.city) ? OSTRAVA_PARTS_BY_ZIP[zip] ?? '' : /^brno$/i.test(c.city) ? BRNO_PARTS_BY_ZIP[zip] ?? '' : '');
+    const ctvrt = /^praha$/i.test(c.city) ? prahaCtvrt(c.lat, c.lng, zip) : null;
     return {
       ...c,
       categories: c.categories ?? [],
@@ -146,6 +151,8 @@ async function load() {
       rating_count: s?.n ?? 0,
       city_slug: citySlug(c.city, c.okres),
       part_slug: slugify(part),
+      ctvrt: ctvrt?.name ?? '',
+      ctvrt_slug: ctvrt ? slugify(ctvrt.name) : '',
       kraj_slug: KRAJ_BY_NAME[c.kraj]?.slug ?? slugify(c.kraj || ''),
     };
   };
@@ -222,6 +229,24 @@ export async function getParts(citySlug: string): Promise<Place[]> {
     map.set(c.part_slug, p);
   }
   return [...map.values()].sort((a, b) => b.count - a.count);
+}
+
+// Pražské čtvrti s aspoň MIN_CTVRT ordinacemi – menší čtvrti vlastní stránku nedostanou (zůstávají ve stránce obvodu).
+export const MIN_CTVRT = 3;
+export interface Ctvrt extends Place { loc: string; obvod: string }
+let ctvrtiCache: Ctvrt[] | null = null;
+export async function getCtvrti(citySlug: string): Promise<Ctvrt[]> {
+  if (citySlug !== 'praha') return [];
+  if (ctvrtiCache) return ctvrtiCache;
+  const map = new Map<string, Ctvrt>();
+  for (const c of (await getClinics()).filter((c) => c.city_slug === citySlug && c.ctvrt)) {
+    const q = PRAHA_CTVRTI.find((x: any) => x.name === c.ctvrt)!;
+    const p = map.get(c.ctvrt_slug!) ?? { name: q.name, slug: c.ctvrt_slug!, count: 0, clinics: [], loc: q.loc, obvod: q.obvod };
+    p.count++; p.clinics.push(c);
+    map.set(c.ctvrt_slug!, p);
+  }
+  ctvrtiCache = [...map.values()].filter((p) => p.count >= MIN_CTVRT).sort((a, b) => a.name.localeCompare(b.name, 'cs'));
+  return ctvrtiCache;
 }
 
 export async function getCategoryCounts() {

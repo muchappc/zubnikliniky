@@ -3,35 +3,75 @@ import Layout from '../../../layouts/Layout.astro';
 import Breadcrumbs from '../../../components/Breadcrumbs.astro';
 import ZnpCta from '../../../components/ZnpCta.astro';
 import ClinicList from '../../../components/ClinicList.astro';
-import { getCities, getParts, type Place } from '../../../lib/data';
+import { getCities, getParts, getCtvrti, type Place, type Ctvrt } from '../../../lib/data';
 import { locative, plural } from '../../../lib/taxonomy.mjs';
+import { nearestCtvrti } from '../../../lib/ctvrti.mjs';
 import { summary } from '../../../lib/text';
 
+// Dva druhy stránek pod /mesto/<město>/<…>:
+// - část města (obvod „Praha 4“, ostravský obvod, brněnská městská část – podle NRPZS nebo PSČ),
+// - pražská čtvrť („Vinohrady“) – přibližně podle polohy ordinace, viz src/lib/ctvrti.mjs.
 export async function getStaticPaths() {
   const out = [];
   for (const city of await getCities()) {
     const parts = await getParts(city.slug);
-    if (parts.length < 2) continue;
-    for (const part of parts) out.push({ params: { city: city.slug, part: part.slug }, props: { city, part, parts } });
+    const ctvrti = await getCtvrti(city.slug);
+    if (parts.length >= 2) for (const part of parts) out.push({ params: { city: city.slug, part: part.slug }, props: { city, part, parts, ctvrti, kind: 'part' } });
+    for (const part of ctvrti) out.push({ params: { city: city.slug, part: part.slug }, props: { city, part, parts, ctvrti, kind: 'ctvrt' } });
   }
   return out;
 }
-const { city, part, parts } = Astro.props as { city: Place; part: Place; parts: Place[] };
-const loc = locative(part.name);
+const { city, part, parts, ctvrti, kind } = Astro.props as { city: Place; part: Place | Ctvrt; parts: Place[]; ctvrti: Ctvrt[]; kind: 'part' | 'ctvrt' };
+const isCtvrt = kind === 'ctvrt';
+const loc = isCtvrt ? (part as Ctvrt).loc : locative(part.name);
+const accepting = part.clinics.filter((c) => c.accepts_new === 'ano' || c.accepts_new === 'omezene').length;
+// Čtvrť: sousední čtvrti (jen ty, které mají vlastní stránku). Obvod: čtvrti, do kterých jeho ordinace spadají.
+const bySlug = new Map(ctvrti.map((q) => [q.name, q]));
+const nearby = isCtvrt ? nearestCtvrti(part.name, 14).map((n: string) => bySlug.get(n)).filter(Boolean).slice(0, 8) as Ctvrt[] : [];
+const partCtvrti = !isCtvrt ? ctvrti.filter((q) => part.clinics.filter((c) => c.ctvrt === q.name).length >= 2) : [];
+const title = isCtvrt
+  ? `Zubař ${part.name} (${city.name}) – kdo bere nové pacienty`
+  : `Zubaři ${part.name} (${city.name}) – kdo bere nové pacienty`;
+const description = isCtvrt
+  ? `${accepting ? `${accepting} ${plural(accepting, 'ordinace', 'ordinace', 'ordinací')} ${loc} podle posledních ověřených informací ${plural(accepting, 'bere', 'berou', 'bere')} nové pacienty. ` : ''}${part.count} ${plural(part.count, 'zubní ordinace', 'zubní ordinace', 'zubních ordinací')} a dentálních hygien ${loc}: kdo bere nové pacienty, pojišťovny, kontakty a recenze.`
+  : `${part.count} ${plural(part.count, 'zubní ordinace', 'zubní ordinace', 'zubních ordinací')} a dentálních hygien ${loc}. Kdo bere nové pacienty, pojišťovny, kontakty a recenze.`;
 ---
-<Layout
-  title={`Zubaři ${part.name} (${city.name}) – kdo bere nové pacienty`}
-  description={`${part.count} ${plural(part.count, 'zubní ordinace', 'zubní ordinace', 'zubních ordinací')} a dentálních hygien ${loc}. Kdo bere nové pacienty, pojišťovny, kontakty a recenze.`}>
+<Layout title={title} description={description}>
   <Breadcrumbs items={[{ name: city.kraj ?? 'Kraj', href: `/kraj/${city.kraj_slug}` }, { name: city.name, href: `/mesto/${city.slug}` }, { name: part.name }]} />
   <section class="section" style="padding-top:20px">
     <div class="wrap">
       <h1>Zubaři {loc}</h1>
       <p class="lead">{summary(part.clinics, loc)}</p>
-      <p class="small muted">Části města určuji podle PSČ adresy ordinace, na hranicích obvodů se mohou lišit. Nenašli jste nic vhodného? Podívejte se na <a href={`/mesto/${city.slug}`}>všechny zubaře {locative(city.name)}</a>.</p>
+      {isCtvrt ? (
+        <p class="small muted">Čtvrť určuji přibližně podle polohy ordinace, na hranicích čtvrtí se může lišit. Nenašli jste nic vhodného? Podívejte se do sousedních čtvrtí níže nebo na <a href={`/mesto/${city.slug}`}>všechny zubaře {locative(city.name)}</a>.</p>
+      ) : (
+        <p class="small muted">Části města určuji podle PSČ adresy ordinace, na hranicích obvodů se mohou lišit. Nenašli jste nic vhodného? Podívejte se na <a href={`/mesto/${city.slug}`}>všechny zubaře {locative(city.name)}</a>.</p>
+      )}
+      {partCtvrti.length > 1 && (
+        <nav aria-label="Čtvrti" class="subnav">
+          <span class="muted small">Čtvrti:</span>
+          {partCtvrti.map((q) => <a href={`/mesto/${city.slug}/${q.slug}`}>{q.name}</a>)}
+        </nav>
+      )}
       <ClinicList clinics={part.clinics} />
-      <ZnpCta loc={loc} accepting={part.clinics.filter((c) => c.accepts_new === 'ano' || c.accepts_new === 'omezene').length} />
-      <h2 style="margin-top:40px">Další části města</h2>
-      <ul class="places">{parts.filter((p) => p.slug !== part.slug).map((p) => <li><a href={`/mesto/${city.slug}/${p.slug}`}>{p.name}<span class="n">{p.count}</span></a></li>)}</ul>
+      <ZnpCta loc={loc} accepting={accepting} />
+      {isCtvrt ? (
+        <>
+          <h2 style="margin-top:40px">Zubaři v okolí</h2>
+          <ul class="places">{nearby.map((q) => <li><a href={`/mesto/${city.slug}/${q.slug}`}>{q.name}<span class="n">{q.count}</span></a></li>)}</ul>
+          <p style="margin-top:16px"><a href={`/mesto/${city.slug}#ctvrti`}>Všechny pražské čtvrti</a></p>
+        </>
+      ) : (
+        <>
+          <h2 style="margin-top:40px">Další části města</h2>
+          <ul class="places">{parts.filter((p) => p.slug !== part.slug).map((p) => <li><a href={`/mesto/${city.slug}/${p.slug}`}>{p.name}<span class="n">{p.count}</span></a></li>)}</ul>
+        </>
+      )}
     </div>
   </section>
 </Layout>
+<style>
+  .subnav { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; margin: 0 0 12px; font-size: 0.95rem; }
+  .subnav a { text-decoration: none; font-weight: 550; }
+  .subnav a:hover { text-decoration: underline; }
+</style>
