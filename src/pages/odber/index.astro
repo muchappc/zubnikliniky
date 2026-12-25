@@ -1,7 +1,8 @@
 ---
 // Přihlášení k odběru pro členy FB skupiny (formulář Brevo s dvojitým potvrzením).
 import Page from '../../components/Page.astro';
-const SIB = 'https://7af70025.sibforms.com/serve/MUIFAC2xYC39bs3wyoEgzgUfnSFUcvGd8HpH_SmplUi6hLPJuSJzTFIW5_A_QWCy_fgoFgUYkKs2Q0kaCUWknzNptAAj3LJId8xHM476zR3O0TyzDTGdyakLvPusbj8lINWyUwd8A3DwDwFfZ4alOzrbwx1kSL4YqEYWj-rP9KXdw8BcMSGvyrV5R0WVch2nCyonjg5GZYaDQgKQwg==';
+import { BREVO_ODBER_URL } from '../../lib/odber';
+const SIB = BREVO_ODBER_URL;
 ---
 <Page title="Pomůžu vám najít zubaře" description="Nechte mi e-mail a pošlu vám, jak sehnat zubaře se smlouvou s vaší zdravotní pojišťovnou." noindex>
   <div style="max-width:620px">

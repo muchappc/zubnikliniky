@@ -2,6 +2,7 @@
 // Odpověď pacienta „Ozvala se vám ordinace?“ z odkazu v e-mailu (viz askPatientFeedback v lib/inquiries.ts).
 // GET jen zobrazí potvrzení (odkazy v e-mailech otevírají i antivirové skenery), uloží se až po kliknutí (POST).
 import Page from '../../components/Page.astro';
+import OdberBox from '../../components/OdberBox.astro';
 import { db, verifyInquiryFeedback, inquiryFeedbackLink, sendMail, adminEmail, siteUrl } from '../../lib/server';
 import { nearbyAccepting, ZNP_URL, type Alternative } from '../../lib/inquiries';
 import { slugify } from '../../lib/taxonomy.mjs';
@@ -87,6 +88,7 @@ const cityUrl = c ? `/mesto/${slugify(c.city)}` : '/mesta';
           <a class="btn" href={`${ZNP_URL()}?utm_source=zubnikliniky&utm_medium=poptavka-neozvali`}>Zajistit zubaře přes pojišťovnu – 199 Kč</a>
         </div>
       )}
+      <OdberBox zdroj="neozvali" nadpis="Mám vám dát vědět, až se uvolní místo?" text="Nechte mi e-mail. Občas pošlu přehled ordinací, které mi nově potvrdily, že berou nové pacienty." />
     </>
   )}
 </Page>

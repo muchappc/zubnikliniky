@@ -2,6 +2,7 @@
 import { getCollection, render } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import OdberBox from '../../components/OdberBox.astro';
 import { SITE } from '../../lib/site';
 
 export async function getStaticPaths() {
@@ -37,6 +38,8 @@ if (d.faq.length) ld.push({ '@context': 'https://schema.org', '@type': 'FAQPage'
         <p>Projděte ordinace ve svém okolí – u každé je vidět, jestli podle posledních informací přijímá, a na jaké pojišťovny má smlouvu.</p>
         <a class="btn" href="/mesta">Najít zubaře podle města</a>
       </aside>
+
+      <OdberBox zdroj="poradna" />
 
       {d.faq.length > 0 && (
         <section class="afaq">
