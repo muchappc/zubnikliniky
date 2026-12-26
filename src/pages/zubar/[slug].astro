@@ -11,6 +11,7 @@ import Honeypot from '../../components/Honeypot.astro';
 import { getClinics, getReviews, getNearby, getNearbyAccepting, getMerged, getClosed, getCtvrti, type Clinic, type ClosedClinic } from '../../lib/data';
 import { CATEGORY_BY_SLUG, INSURERS, INSURER_BY_CODE, locative, plural } from '../../lib/taxonomy.mjs';
 import { SITE } from '../../lib/site';
+import { ZNP_PATH } from '../../lib/znp';
 
 export async function getStaticPaths() {
   const live = (await getClinics()).map((c) => ({ params: { slug: c.slug }, props: { c } as any }));
@@ -97,6 +98,9 @@ const titleStatus = c.accepts_new === 'ano' ? ' – bere nové pacienty' : c.acc
               {c.accepts_new_note && <p class="small muted" style="margin:6px 0 0">{c.accepts_new_note}</p>}
             </div>
             {c.accepts_new === 'ne' && <ZnpCta variant="profile" />}
+            {!c.accepts_new && !noContact && c.categories[0] !== 'dentalni-hygiena' && (
+              <p class="small muted znp-hint">Nevím, jestli tahle ordinace teď bere nové pacienty – nejjistější je zavolat. Když se vám zubaře nedaří sehnat nikde, <a href={`${ZNP_PATH}?utm_source=zubnikliniky&utm_medium=profil-neznamo`}>zkuste ho najít přes pojišťovnu</a>.</p>
+            )}
             <div class="ins">
               <p class="small" style="margin-bottom:8px"><strong>Smluvní pojišťovny</strong></p>
               {c.insurers.length > 0 ? (
@@ -326,6 +330,7 @@ const titleStatus = c.accepts_new === 'ano' ? ' – bere nové pacienty' : c.acc
   .avail[data-tone='ano'] { border-color: #9fd6b9; background: var(--surface); }
   .avail[data-tone='omezene'] { border-color: #ecd49a; }
   .avail[data-tone='ne'] { border-color: #e6b8bd; }
+  .znp-hint { margin: 10px 0 0; }
   .avail .status { font-size: 1rem; padding: 7px 14px 7px 12px; }
   .ins { margin-top: 16px; }
   .ins-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
