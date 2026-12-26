@@ -1,0 +1,56 @@
+---
+// Odběrový box (Brevo, dvojité potvrzení) – stejný formulář jako /odber.
+// Vkládá se pod články poradny, na stránku Zubař na pojišťovnu a na „neozvali se“.
+// Prop `zdroj` jde jen do měření (zkTrack), do Brevo se neposílá.
+import { BREVO_ODBER_URL } from '../lib/odber';
+interface Props { zdroj: string; nadpis?: string; text?: string }
+const {
+  zdroj,
+  nadpis = 'Chcete vědět, kde zrovna berou nové pacienty?',
+  text = 'Nechte mi e-mail. Občas pošlu přehled ordinací, které mi nově potvrdily, že přijímají, a tipy, jak sehnat zubaře se smlouvou s pojišťovnou.',
+} = Astro.props;
+const id = `odber-${zdroj.replace(/[^a-z0-9-]/gi, '')}`;
+---
+<aside class="odber-box panel" aria-labelledby={`${id}-h`}>
+  <strong id={`${id}-h`} class="ob-h">{nadpis}</strong>
+  <p class="ob-t">{text}</p>
+  <form action={BREVO_ODBER_URL} method="post" novalidate data-zdroj={zdroj}>
+    <label class="sr-only" for={`${id}-email`}>Váš e-mail</label>
+    <div class="ob-row">
+      <input id={`${id}-email`} name="EMAIL" type="email" inputmode="email" autocomplete="email" required placeholder="vas@email.cz" />
+      <button class="btn" type="submit">Chci tipy</button>
+    </div>
+    <input type="text" name="email_address_check" value="" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
+    <input type="hidden" name="locale" value="cs" />
+    <p class="form-msg" data-kind="err" hidden></p>
+    <p class="small muted ob-s">Pošlu vám potvrzovací e-mail, bez potvrzení nic neposílám. Kromě tipů občas nabídnu i svou službu <a href="/zubar-na-pojistovnu">Zubař na pojišťovnu</a>. Odhlásíte se jedním kliknutím v každém e-mailu. <a href="/soukromi">Ochrana údajů</a>.</p>
+  </form>
+</aside>
+
+<script>
+  document.querySelectorAll<HTMLFormElement>('.odber-box form').forEach((f) => {
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = f.querySelector<HTMLElement>('.form-msg')!;
+      const em = (f.elements.namedItem('EMAIL') as HTMLInputElement).value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { msg.textContent = 'Zadejte prosím platnou e-mailovou adresu.'; msg.hidden = false; return; }
+      const btn = f.querySelector('button')!; const label = btn.textContent; btn.disabled = true; btn.textContent = 'Odesílám…';
+      try {
+        // Brevo neposílá CORS hlavičky – odpověď nejde přečíst, odeslání ale proběhne.
+        await fetch(f.action, { method: 'POST', mode: 'no-cors', body: new FormData(f) });
+        (window as any).zkTrack?.('sign_up', { method: 'brevo_odber', zdroj: f.dataset.zdroj });
+        location.href = '/odber/potvrdte';
+      } catch { msg.textContent = 'Přihlášení se nepodařilo odeslat. Zkuste to prosím znovu.'; msg.hidden = false; btn.disabled = false; btn.textContent = label; }
+    });
+  });
+</script>
+
+<style>
+  .odber-box { padding: 20px 22px; margin: 28px 0; }
+  .ob-h { display: block; font-size: 1.08rem; }
+  .ob-t { margin: 6px 0 12px; }
+  .ob-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ob-row input { flex: 1 1 220px; min-width: 0; }
+  .ob-s { margin: 10px 0 0; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>

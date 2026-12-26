@@ -3,6 +3,7 @@ import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import ApiForms from '../../components/ApiForms.astro';
 import Honeypot from '../../components/Honeypot.astro';
+import OdberBox from '../../components/OdberBox.astro';
 import { SITE } from '../../lib/site';
 import { ZNP_INSURERS, ZNP_PRICE_CZK, ZNP_GUARANTEE, ZNP_PATH } from '../../lib/znp';
 
@@ -75,6 +76,7 @@ const maxDate = new Date().toISOString().slice(0, 10);
         <p class="small muted" style="margin:10px 0 0">Platba kartou, Apple Pay nebo Google Pay přes zabezpečenou bránu Stripe.</p>
       </form>
       <p class="small muted" style="margin-top:12px">{ZNP_GUARANTEE}</p>
+      <OdberBox zdroj="znp" nadpis="Zatím to chcete zkusit sami?" text="Nechte mi e-mail. Občas pošlu přehled ordinací, které mi nově potvrdily, že berou nové pacienty, a tipy, jak zubaře sehnat." />
     </div>
   </section>
 
