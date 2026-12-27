@@ -35,6 +35,7 @@ export interface Clinic {
   accepts_new_checked_at: string | null;
   accepts_new_by_clinic?: boolean;
   accepts_new_note?: string | null;
+  treats_kids?: boolean | null; // potvrdila ordinace (formulář /ordinace/potvrzeni)
   opening_hours: string;
   premium: boolean;
   hidden: boolean;
@@ -143,7 +144,8 @@ async function load() {
     const ctvrt = /^praha$/i.test(c.city) ? prahaCtvrt(c.lat, c.lng, zip) : null;
     return {
       ...c,
-      categories: c.categories ?? [],
+      // Dětskou stomatologii NRPZS jako obor nevede – kategorii plníme z potvrzení ordinací.
+      categories: c.treats_kids && !(c.categories ?? []).includes('detska-stomatologie') ? [...(c.categories ?? []), 'detska-stomatologie'] : c.categories ?? [],
       insurers: c.insurers ?? [],
       photos: c.photos ?? [],
       city_part: part,

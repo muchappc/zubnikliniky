@@ -96,6 +96,7 @@ const titleStatus = c.accepts_new === 'ano' ? ' – bere nové pacienty' : c.acc
             <div class="avail-top">
               <StatusPill value={c.accepts_new} checkedAt={c.accepts_new_checked_at} byClinic={c.accepts_new_by_clinic} long />
               {c.accepts_new_note && <p class="small muted" style="margin:6px 0 0">{c.accepts_new_note}</p>}
+              {c.treats_kids && <p class="small" style="margin:6px 0 0"><strong>Ošetřuje i děti</strong> <span class="muted">(potvrdila ordinace)</span></p>}
             </div>
             {c.accepts_new === 'ne' && <ZnpCta variant="profile" />}
             {!c.accepts_new && !noContact && c.categories[0] !== 'dentalni-hygiena' && (

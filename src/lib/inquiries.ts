@@ -86,9 +86,10 @@ export type Alternative ={ name: string; city: string; url: string; km: number; 
 export async function nearbyAccepting(c: { id: string; lat: number | null; lng: number | null }, typeKey: string, limit = 3, maxKm = 40): Promise<Alternative[]> {
   if (c.lat == null || c.lng == null) return [];
   const since = new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10);
-  let q = db().from('clinics').select('id, slug, display_name, city, lat, lng, accepts_new, categories')
+  let q = db().from('clinics').select('id, slug, display_name, city, lat, lng, accepts_new, categories, treats_kids')
     .eq('hidden', false).in('accepts_new', ['ano', 'omezene']).gte('accepts_new_checked_at', since).neq('id', c.id).not('lat', 'is', null);
   if (typeKey === 'hygiena') q = q.contains('categories', ['dentalni-hygiena']);
+  const kidsFirst = typeKey === 'novy-dite'; // rodičům nejdřív ordinace, které potvrdily, že ošetřují děti
   const { data } = await q.limit(500);
   const rad = Math.PI / 180;
   const dist = (a: number, b: number) => {
@@ -97,10 +98,11 @@ export async function nearbyAccepting(c: { id: string; lat: number | null; lng: 
     return 6371 * 2 * Math.asin(Math.sqrt(x));
   };
   return (data ?? [])
-    .map((x: any) => ({ name: x.display_name, city: x.city, url: `${siteUrl()}/zubar/${x.slug}`, km: Math.round(dist(x.lat, x.lng)), status: x.accepts_new }))
+    .map((x: any) => ({ name: x.display_name, city: x.city, url: `${siteUrl()}/zubar/${x.slug}`, km: Math.round(dist(x.lat, x.lng)), status: x.accepts_new, kids: !!x.treats_kids }))
     .filter((x) => x.km <= maxKm)
-    .sort((a, b) => (a.status === b.status ? 0 : a.status === 'ano' ? -1 : 1) || a.km - b.km)
-    .slice(0, limit);
+    .sort((a, b) => (kidsFirst ? Number(b.kids) - Number(a.kids) : 0) || (a.status === b.status ? 0 : a.status === 'ano' ? -1 : 1) || a.km - b.km)
+    .slice(0, limit)
+    .map(({ kids, ...x }) => x);
 }
 
 const kmBetween = (lat1: number, lng1: number, lat2: number, lng2: number) => {
@@ -125,7 +127,7 @@ export async function referInquiry(inquiryId: string, reason: ReferralReason, li
   if (!orig || orig.lat == null || orig.lng == null) return none('Ordinace nemá polohu.');
 
   const since = new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10);
-  const { data } = await db().from('clinics').select('id, slug, display_name, city, email, lat, lng, accepts_new')
+  const { data } = await db().from('clinics').select('id, slug, display_name, city, email, lat, lng, accepts_new, treats_kids')
     .eq('hidden', false).in('accepts_new', ['ano', 'omezene']).gte('accepts_new_checked_at', since)
     .not('referral_consent_at', 'is', null).not('email', 'is', null).not('inquiry_optout', 'is', true)
     .contains('categories', [q.patient_type === 'hygiena' ? 'dentalni-hygiena' : 'zubar'])
@@ -133,7 +135,8 @@ export async function referInquiry(inquiryId: string, reason: ReferralReason, li
   const targets = (data ?? [])
     .map((x: any) => ({ ...x, km: Math.round(kmBetween(orig.lat, orig.lng, x.lat, x.lng)) }))
     .filter((x) => x.km <= maxKm)
-    .sort((a, b) => (a.accepts_new === b.accepts_new ? 0 : a.accepts_new === 'ano' ? -1 : 1) || a.km - b.km)
+    .sort((a, b) => (q.patient_type === 'novy-dite' ? Number(!!b.treats_kids) - Number(!!a.treats_kids) : 0)
+      || (a.accepts_new === b.accepts_new ? 0 : a.accepts_new === 'ano' ? -1 : 1) || a.km - b.km)
     .slice(0, limit);
   if (!targets.length) return none('V okolí není ordinace se zapnutým předáváním poptávek.');
 

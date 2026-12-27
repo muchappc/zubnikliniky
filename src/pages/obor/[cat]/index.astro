@@ -19,6 +19,8 @@ const cities = [...cityCounts].sort((a, b) => b[1].n - a[1].n);
 const kraje = (await getKraje()).map((k) => ({ ...k, n: list.filter((c) => c.kraj_slug === k.slug).length })).filter((k) => k.n > 0);
 // Celou ČR nevypisujeme – u velkých oborů ukážeme jen ověřené a prémiové, zbytek přes kraje a města.
 const big = list.length > 300;
+const kids = cat.slug === 'detska-stomatologie';
+const minCity = kids ? 3 : 2; // musí odpovídat getStaticPaths v [city].astro
 const shown = big ? list.filter((c) => c.accepts_new || c.premium).slice(0, 100) : list;
 ---
 <Layout title={`${cat.name} – celá ČR`} description={`${cat.name}: ${list.length} ordinací v České republice. ${cat.desc} Kdo bere nové pacienty, pojišťovny a recenze.`}>
@@ -30,10 +32,11 @@ const shown = big ? list.filter((c) => c.accepts_new || c.premium).slice(0, 100)
       </nav>
       <h1>{cat.name} v České republice</h1>
       <p class="lead">{cat.desc} {summary(list, 'v ČR')}</p>
+      {kids && <p class="small muted">Registr zdravotnických zařízení dětskou stomatologii jako samostatný obor nevede. Tady jsou ordinace, které mi samy potvrdily, že ošetřují i děti. Seznam průběžně doplňuji.</p>}
       {cities.length > 1 && (
         <nav class="subnav" aria-label="Města">
           <span class="muted small">Podle měst:</span>
-          {cities.slice(0, 24).map(([slug, v]) => (v.n >= 2 ? <a href={`/obor/${cat.slug}/${slug}`}>{v.name} <span class="muted">({v.n})</span></a> : <a href={`/mesto/${slug}?obor=${cat.slug}`}>{v.name} <span class="muted">({v.n})</span></a>))}
+          {cities.slice(0, 24).map(([slug, v]) => (v.n >= minCity ? <a href={`/obor/${cat.slug}/${slug}`}>{v.name} <span class="muted">({v.n})</span></a> : <a href={`/mesto/${slug}?obor=${cat.slug}`}>{v.name} <span class="muted">({v.n})</span></a>))}
         </nav>
       )}
       <nav class="subnav" aria-label="Kraje">
