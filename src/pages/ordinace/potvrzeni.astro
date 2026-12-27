@@ -11,17 +11,20 @@ const u = Astro.url;
 const action = verifyClinicLink(u.searchParams.get('c'), u.searchParams.get('a'), u.searchParams.get('t'));
 let clinic: any = null;
 if (action) {
-  const { data } = await db().from('clinics').select('id, slug, display_name, email, web, premium, accepts_new, inquiry_optout, city, kraj, referral_consent_at').eq('id', u.searchParams.get('c')).maybeSingle();
+  const { data } = await db().from('clinics').select('id, slug, display_name, email, web, premium, accepts_new, inquiry_optout, city, kraj, referral_consent_at, treats_kids, categories').eq('id', u.searchParams.get('c')).maybeSingle();
   clinic = data;
 }
 const LABEL: Record<ClinicAction, string> = { ano: 'Ano, beru nové pacienty', omezene: 'Nové pacienty beru jen omezeně', ne: 'Nové pacienty teď neberu', odhlasit: 'Nechci dostávat poptávky z webu', stop: 'Nechci dostávat další e-maily' };
 const BTN: Record<string, string> = { ano: 'Potvrdit: beru nové pacienty', omezene: 'Potvrdit: nové pacienty beru omezeně', ne: 'Potvrdit: nové pacienty teď neberu' };
 const OFF = (a: ClinicAction | null) => a === 'odhlasit' || a === 'stop';
+// Otázka na děti – jen u zubních ordinací (ne u samostatných hygienistek).
+const showKids = !!clinic?.categories?.some((x: string) => x === 'zubar' || x === 'ortodoncie');
 let done = false;
 let groupWanted = false;
 if (clinic && Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   const note = String(form.get('note') ?? '').trim().slice(0, 300);
+  const kidsAsked = showKids && (action === 'ano' || action === 'omezene');
   if (action === 'stop') {
     await db().from('clinics').update({ mail_optout_at: new Date().toISOString() }).eq('id', clinic.id);
   } else if (action === 'odhlasit') {
@@ -32,9 +35,10 @@ if (clinic && Astro.request.method === 'POST') {
       accepts_new_by_clinic: true, accepts_new_note: note || null, inquiry_optout: false,
       ...(form.get('offer') ? { offer_consent_at: new Date().toISOString() } : {}),
       ...(form.get('group') && (action === 'ano' || action === 'omezene') ? { group_post_consent_at: new Date().toISOString() } : {}),
+      ...(kidsAsked ? { treats_kids: !!form.get('kids') } : {}),
       ...(action === 'ano' || action === 'omezene' ? { referral_consent_at: form.get('referral') ? (clinic.referral_consent_at ?? new Date().toISOString()) : null } : {}),
     }).eq('id', clinic.id);
-    if (clinic.accepts_new !== action) await triggerRebuild();
+    if (clinic.accepts_new !== action || (kidsAsked && (clinic.treats_kids ?? false) !== !!form.get('kids'))) await triggerRebuild();
     // Ordinace nebere: nedávné poptávky pacientů, kteří souhlasili, předám ordinacím v okolí.
     if (action === 'ne') {
       const { data: open } = await db().from('inquiries').select('id').eq('clinic_id', clinic.id).eq('referral_ok', true)
@@ -45,7 +49,7 @@ if (clinic && Astro.request.method === 'POST') {
   if (adminEmail().length) await sendMail({
     to: adminEmail(),
     subject: `[ordinace] ${clinic.display_name}: ${LABEL[action!]}`,
-    text: `${clinic.display_name}, ${clinic.city}\nPotvrdila: ${LABEL[action!]}${note ? `\nPoznámka: ${note}` : ''}${form.get('offer') ? '\nChce e-mailem nabídku: ANO' : ''}${form.get('group') ? '\nChce zveřejnit ve FB skupině: ANO' : ''}${form.get('referral') ? '\nChce poptávky z okolí: ANO' : ''}\nPředchozí stav: ${clinic.accepts_new ?? 'neověřeno'}\n\nProfil: ${siteUrl()}/zubar/${clinic.slug}\nWeb ordinace: ${clinic.web || '— nemá'}\nPrémium: ${clinic.premium ? 'ano' : 'ne'}`,
+    text: `${clinic.display_name}, ${clinic.city}\nPotvrdila: ${LABEL[action!]}${note ? `\nPoznámka: ${note}` : ''}${form.get('offer') ? '\nChce e-mailem nabídku: ANO' : ''}${form.get('group') ? '\nChce zveřejnit ve FB skupině: ANO' : ''}${form.get('referral') ? '\nChce poptávky z okolí: ANO' : ''}${showKids && (action === 'ano' || action === 'omezene') ? `\nOšetřuje děti: ${form.get('kids') ? 'ANO' : 'ne'}` : ''}\nPředchozí stav: ${clinic.accepts_new ?? 'neověřeno'}\n\nProfil: ${siteUrl()}/zubar/${clinic.slug}\nWeb ordinace: ${clinic.web || '— nemá'}\nPrémium: ${clinic.premium ? 'ano' : 'ne'}`,
   });
   groupWanted = !!form.get('group') && (action === 'ano' || action === 'omezene');
   done = true;
@@ -77,6 +81,9 @@ const noWeb = clinic && !clinic.web;
               <>
                 <p class="big">{LABEL[action!]}</p>
                 {action !== 'ne' && <label class="small">Upřesnění pro pacienty (nepovinné)<input name="note" maxlength="300" placeholder={action === 'omezene' ? 'Např. jen děti, jen pojištěnci VZP, objednací doba 2 měsíce…' : 'Např. objednávky telefonicky po–pá 8–12'} /></label>}
+                {showKids && (action === 'ano' || action === 'omezene') && (
+                  <label class="chk small" style="display:flex;gap:8px;align-items:flex-start;margin:0 0 14px"><input type="checkbox" name="kids" value="1" checked={!!clinic.treats_kids} style="width:auto;margin-top:3px" /> <span><strong>Ošetřuji i děti.</strong> Na profilu se objeví „ošetřuje i děti“ a rodičům, kteří hledají zubaře pro dítě, vás budu nabízet přednostně.</span></label>
+                )}
                 {(action === 'ano' || action === 'omezene') && (
                   <div class="why referral">
                     <label class="chk small" style="display:flex;gap:8px;align-items:flex-start;margin:0"><input type="checkbox" name="referral" value="1" checked={!!clinic.referral_consent_at} style="width:auto;margin-top:3px" /> <span><strong>Zdarma: posílejte mi i pacienty z okolí.</strong> Když pacient pošle poptávku ordinaci ve vašem okolí, která ho nemůže přijmout, a souhlasí s předáním, pošlu ji vám (spolu s nejvýš jednou další ordinací). Vypnout to jde kdykoli, stačí mi napsat.</span></label>
