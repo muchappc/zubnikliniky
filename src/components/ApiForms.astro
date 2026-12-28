@@ -2,6 +2,43 @@
 // Obsluha všech formulářů s atributem data-api: odešle JSON na API a zobrazí výsledek.
 ---
 <script>
+  // Nabídka po odeslání poptávky: stejnou poptávku jedním klikem i dalším ordinacím v okolí (pacient vybírá sám).
+  function copyBox(more: { inquiry: string; token: string; title: string; note: string; items: { id: string; name: string; city: string; url: string; km: number; status: string | null }[] }) {
+    const wrap = document.createElement('div'); wrap.className = 'fx-more';
+    const t = document.createElement('p'); t.className = 'fx-title'; t.textContent = more.title;
+    const n = document.createElement('p'); n.className = 'fx-note'; n.textContent = more.note;
+    const ul = document.createElement('ul'); ul.className = 'fx-pick';
+    for (const a of more.items) {
+      const li = document.createElement('li'); const lab = document.createElement('label');
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = a.id;
+      const link = document.createElement('a'); link.href = a.url; link.target = '_blank'; link.rel = 'noopener'; link.textContent = a.name;
+      const st = a.status === 'ano' ? ', bere nové pacienty' : a.status === 'omezene' ? ', bere omezeně' : '';
+      lab.append(cb, ' ', link, document.createTextNode(` – ${a.city}, ${a.km} km${st}`));
+      li.append(lab); ul.append(li);
+    }
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn'; btn.textContent = 'Poslat vybraným ordinacím'; btn.disabled = true;
+    const small = document.createElement('p'); small.className = 'fx-small';
+    small.textContent = 'Odesláním souhlasíte, že vybraným ordinacím předám stejné údaje jako v poptávce (jméno, telefon, e-mail, pojišťovna, zpráva).';
+    const res = document.createElement('p'); res.className = 'form-msg'; res.setAttribute('role', 'status'); res.hidden = true;
+    ul.addEventListener('change', () => { btn.disabled = !ul.querySelector('input:checked'); });
+    btn.addEventListener('click', async () => {
+      const ids = [...ul.querySelectorAll<HTMLInputElement>('input:checked')].map((x) => x.value);
+      if (!ids.length) return;
+      btn.disabled = true; res.hidden = true;
+      try {
+        const r = await fetch('/api/inquiry-copy', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ inquiry: more.inquiry, token: more.token, clinic_ids: ids }) });
+        const o = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(o.error || 'Odeslání se nepovedlo. Zkuste to prosím znovu za chvíli.');
+        (window as any).zkTrack?.('generate_lead_copy', { page_path: location.pathname, pocet: ids.length, nabidnuto: more.items.length });
+        res.dataset.kind = 'ok'; res.textContent = o.message; ul.remove(); n.remove(); small.remove(); btn.remove();
+      } catch (err) {
+        res.dataset.kind = 'err'; res.textContent = (err as Error).message; btn.disabled = false;
+      } finally { res.hidden = false; }
+    });
+    wrap.append(t, n, ul, btn, small, res);
+    return wrap;
+  }
+
   document.querySelectorAll<HTMLFormElement>('form[data-api]').forEach((form) => {
     const started = Date.now();
     form.addEventListener('submit', async (e) => {
@@ -27,8 +64,9 @@
         msg.dataset.kind = 'ok';
         msg.textContent = out.message || form.dataset.ok || 'Odesláno.';
         form.querySelector('.form-extra')?.remove();
-        if (out.alternatives || out.cta) {
+        if (out.more || out.alternatives || out.cta) {
           const box = document.createElement('div'); box.className = 'form-extra';
+          if (out.more) box.append(copyBox(out.more));
           if (out.alternatives) {
             const t = document.createElement('p'); t.className = 'fx-title'; t.textContent = out.alternatives.title; box.append(t);
             const ul = document.createElement('ul');
@@ -64,4 +102,10 @@
   .form-extra .fx-title { margin: 0 0 6px; font-weight: 600; }
   .form-extra ul { margin: 0 0 10px; padding-left: 18px; }
   .form-extra .fx-cta { margin: 8px 0; }
+  .form-extra .fx-more { margin: 0 0 14px; padding-bottom: 12px; border-bottom: 1px solid #cfe6e7; }
+  .form-extra .fx-note { margin: 0 0 8px; }
+  .form-extra .fx-pick { list-style: none; padding-left: 0; }
+  .form-extra .fx-pick li { margin: 0 0 6px; }
+  .form-extra .fx-pick label { cursor: pointer; }
+  .form-extra .fx-small { margin: 8px 0 0; font-size: .82rem; color: #4b6b72; }
 </style>

@@ -169,3 +169,43 @@ export const altLines = (alts: Alternative[]) =>
   alts.map((a) => `• ${a.name}, ${a.city} (${a.km} km, ${a.status === 'ano' ? 'bere nové pacienty' : 'bere omezeně'}): ${a.url}`).join('\n');
 
 export const ZNP_URL = () => `${siteUrl()}/zubar-na-pojistovnu`;
+
+export type CopyTarget = { id: string; name: string; city: string; url: string; km: number; status: 'ano' | 'omezene' | null };
+
+// Ordinace v okolí, kterým může pacient jedním klikem poslat stejnou poptávku (vybírá sám na potvrzovací obrazovce).
+// Jen ordinace, kterým poptávku umím doručit (mají e-mail, neodhlásily se) a které nepotvrdily, že neberou.
+// Přednost: ověřeně „bere“, pak „omezeně“, pak neověřené; u dětí nejdřív ty, které potvrdily, že děti ošetřují.
+export async function nearbyForCopy(
+  orig: { id: string; lat: number | null; lng: number | null; categories?: string[] | null },
+  typeKey: string, exclude: string[] = [], limit = 4, maxKm = 25,
+): Promise<CopyTarget[]> {
+  if (orig.lat == null || orig.lng == null) return [];
+  const cat = typeKey === 'hygiena' ? 'dentalni-hygiena' : orig.categories?.[0] === 'ortodoncie' ? 'ortodoncie' : 'zubar';
+  const since = new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10);
+  const base = (km: number) => db().from('clinics').select('id, slug, display_name, city, lat, lng, accepts_new, accepts_new_checked_at, treats_kids')
+    .eq('hidden', false).not('email', 'is', null).neq('email', '').not('inquiry_optout', 'is', true)
+    .contains('categories', [cat]).neq('id', orig.id)
+    .gte('lat', orig.lat! - km / 111).lte('lat', orig.lat! + km / 111).gte('lng', orig.lng! - km / 70).lte('lng', orig.lng! + km / 70);
+  // 1) ověřeně berou (malá množina) v celém okruhu, 2) ostatní v postupně větším okruhu (v Praze jsou jich v 25 km stovky).
+  const { data: verified } = await base(maxKm).in('accepts_new', ['ano', 'omezene']).gte('accepts_new_checked_at', since).limit(500);
+  let rest: any[] = [];
+  for (const km of [3, 8, maxKm]) {
+    const { data: r } = await base(Math.min(km, maxKm)).limit(1000);
+    rest = r ?? [];
+    if (rest.length >= limit * 3 || km >= maxKm) break;
+  }
+  const seen = new Set<string>();
+  const data = [...(verified ?? []), ...rest].filter((x: any) => !seen.has(x.id) && !!seen.add(x.id));
+  const rank = (x: any) => {
+    const fresh = !!x.accepts_new_checked_at && x.accepts_new_checked_at.slice(0, 10) >= since;
+    return fresh && x.accepts_new === 'ano' ? 0 : fresh && x.accepts_new === 'omezene' ? 1 : 2;
+  };
+  const kidsFirst = typeKey === 'novy-dite';
+  return data
+    .filter((x: any) => x.accepts_new !== 'ne' && !exclude.includes(x.id))
+    .map((x: any) => ({ x, km: kmBetween(orig.lat!, orig.lng!, x.lat, x.lng), r: rank(x) }))
+    .filter((o) => o.km <= maxKm)
+    .sort((a, b) => a.r - b.r || (kidsFirst ? Number(!!b.x.treats_kids) - Number(!!a.x.treats_kids) : 0) || a.km - b.km)
+    .slice(0, limit)
+    .map(({ x, km, r }) => ({ id: x.id, name: x.display_name, city: x.city, url: `${siteUrl()}/zubar/${x.slug}`, km: Math.max(1, Math.round(km)), status: r === 0 ? 'ano' : r === 1 ? 'omezene' : null }));
+}

@@ -49,6 +49,16 @@ export function handler(fn: (body: any, ctx: { request: Request; ip: string }) =
 export const hash = (s: string) => createHash('sha256').update(env('HASH_SALT') + '|' + s.trim().toLowerCase()).digest('hex');
 export const token = () => randomBytes(24).toString('base64url');
 
+// Podpis pro rozeslání stejné poptávky dalším ordinacím (pacient vybere na potvrzovací obrazovce).
+const signCopy = (inquiryId: string) =>
+  createHmac('sha256', env('HASH_SALT') + '|inquiry-copy').update(inquiryId).digest('base64url').slice(0, 32);
+export const inquiryCopyToken = (inquiryId: string) => signCopy(inquiryId);
+export function verifyInquiryCopy(inquiryId: unknown, t: unknown): boolean {
+  if (!isUuid(inquiryId) || typeof t !== 'string') return false;
+  const a = Buffer.from(signCopy(inquiryId as string)), b = Buffer.from(t);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 // Podepsané odkazy pro ordinace (potvrzení stavu, odhlášení) – bez přihlašování, platné jen pro danou ordinaci a akci.
 export const CLINIC_ACTIONS = ['ano', 'omezene', 'ne', 'odhlasit', 'stop'] as const;
 export type ClinicAction = typeof CLINIC_ACTIONS[number];
@@ -101,7 +111,7 @@ export const isUuid = (v: unknown) => typeof v === 'string' && /^[0-9a-f-]{36}$/
 
 export async function getClinic(id: unknown) {
   if (!isUuid(id)) throw new HttpError(400, 'Neznámá ordinace.');
-  const { data } = await db().from('clinics').select('id, slug, display_name, email, premium, city, inquiry_optout, accepts_new, lat, lng').eq('id', id).maybeSingle();
+  const { data } = await db().from('clinics').select('id, slug, display_name, email, premium, city, inquiry_optout, accepts_new, lat, lng, categories').eq('id', id).maybeSingle();
   if (!data) throw new HttpError(404, 'Ordinaci jsem nenašel.');
   return data;
 }
