@@ -1,6 +1,6 @@
-import { handler, json, db, getClinic, str, email, hash, sendMail, adminEmail, siteUrl, clinicLink, escapeHtml as h, HttpError } from '../../lib/server';
+import { handler, json, db, getClinic, str, email, hash, sendMail, adminEmail, siteUrl, clinicLink, escapeHtml as h, HttpError, inquiryCopyToken } from '../../lib/server';
 import { INSURER_BY_CODE } from '../../lib/taxonomy.mjs';
-import { nearbyAccepting, altLines, ZNP_URL, referInquiry } from '../../lib/inquiries';
+import { nearbyAccepting, altLines, ZNP_URL, referInquiry, nearbyForCopy } from '../../lib/inquiries';
 export const prerender = false;
 
 export const TYPES: Record<string, string> = {
@@ -14,7 +14,7 @@ const SHORT: Record<string, string> = {
 
 // E-mail ordinaci s poptávkou, tlačítky pro potvrzení stavu a možností odhlášení.
 // referral: poptávka předaná z okolí (pacient ji původně poslal jiné ordinaci, která ho nemůže přijmout).
-export function clinicMail(c: { id: string; slug: string; display_name: string }, p: { name: string; phone: string; mail: string; typeKey: string; ins: string; message: string; sentAt?: string; referral?: boolean }) {
+export function clinicMail(c: { id: string; slug: string; display_name: string }, p: { name: string; phone: string; mail: string; typeKey: string; ins: string; message: string; sentAt?: string; referral?: boolean; copy?: boolean }) {
   const type = TYPES[p.typeKey] ?? 'Jiné';
   const insShort = p.ins.split(' (')[0];
   const profile = `${siteUrl()}/zubar/${c.slug}`;
@@ -22,7 +22,9 @@ export function clinicMail(c: { id: string; slug: string; display_name: string }
   const subject = `${p.referral ? 'Pacient z okolí' : 'Nový pacient'}: ${SHORT[p.typeKey] ?? 'dotaz'}${insShort && !insShort.startsWith('neuvedeno') ? ', ' + insShort : ''} – ${p.name}`;
   const intro = p.referral
     ? 'zubaře hledá pacient z vašeho okolí. Poptávku původně poslal jiné ordinaci, která ho teď nemůže přijmout, a souhlasil s předáním ordinaci v okolí. Posílám ji vám, protože jste si předávání poptávek z okolí zapnuli:'
-    : 'přes web zubnikliniky.cz vás kontaktoval pacient, který hledá zubaře. Předávám vám jeho poptávku:';
+    : p.copy
+      ? 'přes web zubnikliniky.cz vás kontaktoval pacient, který hledá zubaře. Stejnou poptávku sám poslal i několika dalším ordinacím v okolí, takže se vyplatí ozvat se brzy. Předávám vám ji:'
+      : 'přes web zubnikliniky.cz vás kontaktoval pacient, který hledá zubaře. Předávám vám jeho poptávku:';
   const why = p.referral
     ? 'E-mail jste dostali, protože jste si na zubnikliniky.cz zapnuli předávání poptávek pacientů z okolí a pacient souhlasil s předáním údajů.'
     : 'E-mail jste dostali, protože pacient vyplnil poptávku na profilu vaší ordinace a souhlasil s předáním údajů.';
@@ -108,6 +110,10 @@ export const POST = handler(async (b, { ip }) => {
   const referred = referralOk && referReason ? await referInquiry(row.id, referReason).catch(() => null) : null;
   // Pacientovi nabídnu ověřené ordinace v okolí (zvlášť když poptávka nejde ordinaci přímo) a u registrace i zajištění přes pojišťovnu.
   const alts = await nearbyAccepting(c, b.patient_type).catch(() => []);
+  // Nabídka „poslat stejnou poptávku i dalším ordinacím v okolí“ – pacient vybírá sám, jedním klikem.
+  const referredIds = referred?.ok ? ((await db().from('inquiry_referrals').select('clinic_id').eq('inquiry_id', row.id)).data ?? []).map((r: any) => r.clinic_id) : [];
+  const copyTargets = await nearbyForCopy(c, b.patient_type, referredIds).catch(() => []);
+  const altsShown = alts.filter((a) => !copyTargets.some((t) => t.url === a.url));
   const hyg = b.patient_type === 'hygiena';
   const altText = alts.length ? `\n\nPro jistotu – tyto ordinace ve vašem okolí podle nedávno ověřených informací berou nové pacienty:\n${altLines(alts)}` : '';
   const znpText = hyg ? '' : `\n\nKdyby vás ordinace nemohla přijmout: zubaře vám musí zajistit vaše zdravotní pojišťovna. Žádost za vás připravím a odešlu za 199 Kč: ${ZNP_URL()}`;
@@ -119,7 +125,12 @@ export const POST = handler(async (b, { ip }) => {
   return json({
     ok: true,
     message: referred?.ok ? `Hotovo. Poptávku jsem předal také ordinacím v okolí, které berou nové pacienty: ${referred.clinics.join(', ')}. Potvrzení najdete v e-mailu.` : sent ? 'Hotovo, poptávku jsem poslal ordinaci. Potvrzení najdete v e-mailu.' : c.email ? 'Hotovo, poptávku jsem přijal a předám ji ordinaci. Potvrzení najdete v e-mailu.' : 'Hotovo, poptávku jsem přijal. Ordinace bohužel nemá zveřejněný e-mail – předám ji, jakmile kontakt získám. Potvrzení najdete v e-mailu.',
-    alternatives: alts.length ? { title: sent ? 'Pro jistotu: tyto ordinace v okolí podle nedávno ověřených informací berou nové pacienty' : 'Mezitím zkuste ordinace v okolí, které podle nedávno ověřených informací berou nové pacienty', items: alts } : null,
+    more: copyTargets.length ? {
+      inquiry: row.id, token: inquiryCopyToken(row.id), items: copyTargets,
+      title: 'Chcete zvýšit šanci? Pošlu stejnou poptávku i dalším ordinacím v okolí',
+      note: 'Vyberte ordinace, kterým mám předat stejné údaje a zprávu. Nic nemusíte vyplňovat znovu.',
+    } : null,
+    alternatives: altsShown.length ? { title: copyTargets.length ? 'Tyto ordinace v okolí podle nedávno ověřených informací také berou nové pacienty (poptávku jim předat neumím, zkuste zavolat)' : sent ? 'Pro jistotu: tyto ordinace v okolí podle nedávno ověřených informací berou nové pacienty' : 'Mezitím zkuste ordinace v okolí, které podle nedávno ověřených informací berou nové pacienty', items: altsShown } : null,
     cta: hyg ? null : { text: sent ? 'Ordinace vás nemůže přijmout? Zubaře vám musí zajistit pojišťovna – žádost za vás připravím a odešlu.' : 'Nechcete čekat? Zubaře vám musí zajistit pojišťovna – žádost za vás připravím a odešlu.', label: 'Zajistit zubaře přes pojišťovnu – 199 Kč', url: '/zubar-na-pojistovnu?utm_source=zubnikliniky&utm_medium=poptavka' + (sent ? '' : '-bez-kontaktu') },
   });
 });
