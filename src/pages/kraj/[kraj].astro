@@ -7,6 +7,7 @@ import { CATEGORIES, plural } from '../../lib/taxonomy.mjs';
 import { GROUP_BY_KRAJ } from '../../lib/groups';
 import Faq from '../../components/Faq.astro';
 import ZnpCta from '../../components/ZnpCta.astro';
+import { POHOTOVOSTI_BY_KRAJ } from '../../lib/pohotovosti';
 
 export async function getStaticPaths() {
   const kraje = await getKraje();
@@ -19,6 +20,7 @@ const premium = clinics.filter((c) => c.premium && !accepting.includes(c)).slice
 const top = k.cities.slice(0, 24);
 const alpha = [...k.cities].sort((a, b) => a.name.localeCompare(b.name, 'cs'));
 const group = GROUP_BY_KRAJ[k.name];
+const lps = POHOTOVOSTI_BY_KRAJ[k.name];
 const cats = CATEGORIES.map((c) => ({ ...c, n: clinics.filter((x) => x.categories.includes(c.slug)).length })).filter((c) => c.n >= 3);
 ---
 <Layout
@@ -35,6 +37,7 @@ const cats = CATEGORIES.map((c) => ({ ...c, n: clinics.filter((x) => x.categorie
           <span class="btn btn-ghost">Přidat se →</span>
         </a>
       )}
+      {lps && <p class="lps-link">Bolí vás zub večer, o víkendu nebo ve svátek? <a href={`/zubni-pohotovost/${k.slug}`}>Zubní pohotovost {k.loc}: adresy, telefony, ordinační doba →</a></p>}
       <h2>Největší města</h2>
       <ul class="places">{top.map((c) => <li><a href={`/mesto/${c.slug}`}>{c.name}<span class="n">{c.count}</span></a></li>)}</ul>
       <nav class="subnav" aria-label="Obory" style="margin-top:20px">
@@ -71,5 +74,6 @@ const cats = CATEGORIES.map((c) => ({ ...c, n: clinics.filter((x) => x.categorie
 <style>
   .fbgroup { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 14px 18px; border: 1px solid #b3e6e7; border-radius: 4px; background: #eefafa; text-decoration: none; color: inherit; margin: 0 0 28px; }
   .subnav { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; font-size: 0.95rem; }
+  .lps-link { margin: -12px 0 24px; }
   .subnav a { text-decoration: none; font-weight: 550; }
 </style>

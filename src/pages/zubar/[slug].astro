@@ -9,9 +9,10 @@ import ClosedClinicPage from '../../components/ClosedClinicPage.astro';
 import ApiForms from '../../components/ApiForms.astro';
 import Honeypot from '../../components/Honeypot.astro';
 import { getClinics, getReviews, getNearby, getNearbyAccepting, getMerged, getClosed, getCtvrti, type Clinic, type ClosedClinic } from '../../lib/data';
-import { CATEGORY_BY_SLUG, INSURERS, INSURER_BY_CODE, locative, plural } from '../../lib/taxonomy.mjs';
+import { CATEGORY_BY_SLUG, INSURERS, INSURER_BY_CODE, KRAJ_BY_NAME, locative, plural } from '../../lib/taxonomy.mjs';
 import { SITE } from '../../lib/site';
 import { ZNP_PATH } from '../../lib/znp';
+import { POHOTOVOSTI_BY_KRAJ, PAIN_RE } from '../../lib/pohotovosti';
 
 export async function getStaticPaths() {
   const live = (await getClinics()).map((c) => ({ params: { slug: c.slug }, props: { c } as any }));
@@ -38,6 +39,9 @@ const fmtDate = (d: string) => new Date(d).toLocaleDateString('cs-CZ', { day: 'n
 const allInsurers = c.insurers.length === INSURERS.length;
 // Telefon, e-mail a web zobrazujeme jen u prémiových profilů. Ostatním pacientům zprostředkujeme poptávku.
 const showContact = c.premium;
+// Kraj s ověřeným seznamem zubních pohotovostí → odkaz v boxu pro akutní potíže.
+const KRAJ_LOC = KRAJ_BY_NAME[c.kraj]?.loc ?? '';
+const lpsHref = POHOTOVOSTI_BY_KRAJ[c.kraj] ? `/zubni-pohotovost/${c.kraj_slug}` : '/poradna/zubni-pohotovost';
 // Ordinace bez e-mailu i telefonu: poptávku jí nemám jak předat (dohledání kontaktu uspěje zřídka),
 // proto místo formuláře nabídnu ověřené ordinace v okolí a formulář nechám jen jako sbalenou možnost.
 const noContact = !c.email?.trim() && !c.phone?.trim();
@@ -224,6 +228,9 @@ const titleStatus = c.accepts_new === 'ano' ? ' – bere nové pacienty' : c.acc
                 </select>
               </div>
               <div class="field"><label for="iq-msg">Zpráva (nepovinné)</label><textarea id="iq-msg" name="message" placeholder="Co potřebujete, kdy se vám to hodí…"></textarea></div>
+              <div class="pain-box" data-pain-box data-re={PAIN_RE.source} hidden>
+                <strong>Bolí to teď?</strong> Poptávka může čekat na odpověď ordinace i několik dní. Ve všední den v ordinační době vás musí neodkladně ošetřit každý zubař, i když u něj nejste registrovaní: zavolejte a řekněte, že jde o akutní bolest. Večer, o víkendu a ve svátek: <a href={lpsHref}>zubní pohotovost{POHOTOVOSTI_BY_KRAJ[c.kraj] ? ` ${KRAJ_LOC}` : ''}</a>. Poptávku můžete poslat i tak.
+              </div>
               <label class="check field"><input type="checkbox" name="consent" required /> <span>Souhlasím s předáním údajů této ordinaci za účelem objednání. <a href="/soukromi">Jak s údaji nakládám</a></span></label>
               {c.accepts_new !== 'ano' && <label class="check field"><input type="checkbox" name="referral" value="1" /> <span>Pokud mě tato ordinace nemůže přijmout, předejte poptávku až 2 ordinacím v okolí, které potvrdily, že berou nové pacienty (nepovinné).</span></label>}
               <button class="btn" type="submit">Odeslat poptávku</button>
@@ -372,6 +379,7 @@ const titleStatus = c.accepts_new === 'ano' ? ' – bere nové pacienty' : c.acc
   .rating-stars label { font-size: 2rem; color: var(--line); cursor: pointer; margin: 0; line-height: 1; }
   .rating-stars input:checked ~ label, .rating-stars label:hover, .rating-stars label:hover ~ label { color: #d99a00; }
   .rating-stars input:focus-visible + label { outline: 3px solid var(--focus); border-radius: 4px; }
+  .pain-box { background: #fff7e0; border: 1px solid #f0d58a; border-radius: 4px; padding: 12px 14px; margin: 0 0 14px; font-size: .95rem; }
 </style>
 
 <script>
@@ -382,6 +390,20 @@ const titleStatus = c.accepts_new === 'ano' ? ' – bere nové pacienty' : c.acc
   };
   if (!/bot|crawl|spider/i.test(navigator.userAgent)) send('view');
   document.querySelectorAll<HTMLElement>('[data-track]').forEach((a) => a.addEventListener('click', () => send(a.dataset.track!)));
+  // Akutní potíže (bolest, úraz, otok…) → upozornění na pohotovost a neodkladnou péči.
+  const painBox = document.querySelector<HTMLElement>('[data-pain-box]');
+  if (painBox) {
+    const re = new RegExp(painBox.dataset.re!, 'i');
+    const type = document.querySelector<HTMLSelectElement>('#iq-type');
+    const msg = document.querySelector<HTMLTextAreaElement>('#iq-msg');
+    const check = () => {
+      const show = type?.value === 'jednorazove' || re.test(msg?.value ?? '');
+      if (show && painBox.hidden) (window as any).gtag?.('event', 'pain_box_shown');
+      painBox.hidden = !show;
+    };
+    type?.addEventListener('change', check);
+    msg?.addEventListener('input', check);
+  }
   document.querySelector('[data-open-report]')?.addEventListener('click', (e) => {
     e.preventDefault();
     const d = document.querySelector<HTMLDetailsElement>('.avail details.report');

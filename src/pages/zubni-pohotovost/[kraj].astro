@@ -1,0 +1,123 @@
+---
+// Zubní pohotovost v kraji – konkrétní pracoviště podle seznamů pojišťoven (src/lib/pohotovosti.ts).
+// Stránka vzniká jen pro kraje, které mají v datech ověřený seznam.
+import Layout from '../../layouts/Layout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import ClinicRow from '../../components/ClinicRow.astro';
+import { getKraje, type Kraj } from '../../lib/data';
+import { POHOTOVOSTI, type KrajPohotovosti } from '../../lib/pohotovosti';
+import { KRAJ_BY_NAME } from '../../lib/taxonomy.mjs';
+import { SITE } from '../../lib/site';
+
+export async function getStaticPaths() {
+  const kraje = await getKraje();
+  return POHOTOVOSTI.filter((p) => KRAJ_BY_NAME[p.kraj]).map((p) => {
+    const meta = KRAJ_BY_NAME[p.kraj];
+    return { params: { kraj: meta.slug }, props: { p, k: kraje.find((x) => x.slug === meta.slug) } };
+  });
+}
+const { p, k } = Astro.props as { p: KrajPohotovosti; k?: Kraj };
+const meta = KRAJ_BY_NAME[p.kraj];
+const checked = new Date(p.checked).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long', year: 'numeric' });
+const weekday = p.items.filter((i) => i.weekdays);
+const cities = [...new Set(p.items.map((i) => i.city))];
+const accepting = (k?.cities.flatMap((c) => c.clinics) ?? []).filter((c) => c.accepts_new === 'ano').slice(0, 6);
+const tel = (s: string) => `tel:+420${s.replace(/\s/g, '')}`;
+const title = `Zubní pohotovost ${meta.loc} – adresy, telefony, ordinační doba`;
+const description = `Zubní pohotovosti ${meta.loc}: ${cities.join(', ')}. Adresy, telefony a ordinační doba o víkendech a svátcích${weekday.length ? ', večer i ve všední dny' : ''}. Podle seznamů pojišťoven, ověřeno ${checked}.`;
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: `Zubní pohotovost ${meta.loc}`,
+  url: `${SITE.url}/zubni-pohotovost/${meta.slug}`,
+  itemListElement: p.items.map((i, n) => ({
+    '@type': 'ListItem',
+    position: n + 1,
+    item: { '@type': 'Dentist', name: i.name, telephone: i.phones[0], address: { '@type': 'PostalAddress', streetAddress: i.address, addressLocality: i.city, addressCountry: 'CZ' } },
+  })),
+};
+const faq = [
+  { q: 'Kolik se platí na zubní pohotovosti?', a: 'Regulační poplatek 90 Kč za využití pohotovostní služby. Samotné neodkladné ošetření hradí zdravotní pojišťovna.' },
+  { q: 'Musím mít svého zubaře, abych mohl na pohotovost?', a: 'Ne. Pohotovost ošetří každého pojištěnce s náhlými potížemi, registrace u zubaře není potřeba.' },
+  { q: 'Co když mě bolí zub ve všední den dopoledne?', a: 'V ordinační době musí neodkladnou péči poskytnout každý zubař, i když u něj nejste registrovaní. Zavolejte do nejbližší ordinace a řekněte, že jde o akutní bolest.' },
+  { q: 'Kdy volat záchrannou službu 155?', a: 'Při velkém otoku obličeje nebo krku s horečkou, potížích s polykáním nebo dýcháním, silném krvácení, které nejde zastavit, nebo po vážném úrazu hlavy.' },
+];
+const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
+---
+<Layout title={title} description={description}>
+  <script type="application/ld+json" set:html={JSON.stringify(ld)} />
+  <script type="application/ld+json" set:html={JSON.stringify(faqLd)} />
+  <Breadcrumbs items={[{ name: 'Poradna', href: '/poradna' }, { name: 'Zubní pohotovost', href: '/poradna/zubni-pohotovost' }, { name: p.kraj }]} />
+  <section class="section" style="padding-top:20px">
+    <div class="wrap prose">
+      <h1>Zubní pohotovost {meta.loc}</h1>
+      <p class="lead">Kde vás ošetří s bolestí zubu, otokem nebo po úrazu o víkendu, ve svátek nebo večer. Seznam jsem přepsal ze seznamů zdravotních pojišťoven, které pohotovosti od roku 2026 organizují. Ověřeno {checked}.</p>
+
+      <div class="rules">
+        <p><strong>Je všední den a ordinace mají otevřeno?</strong> Neodkladnou péči musí poskytnout každý zubař, i když u něj nejste registrovaní. Zavolejte do nejbližší ordinace a řekněte, že jde o akutní bolest.</p>
+        <p><strong>Večer, o víkendu, ve svátek:</strong> pohotovost níže. Platí se regulační poplatek 90 Kč.</p>
+        <p><strong>Velký otok s horečkou, potíže s dýcháním nebo polykáním:</strong> volejte 155.</p>
+      </div>
+
+      <h2>Seznam zubních pohotovostí</h2>
+      <ul class="lps">
+        {p.items.map((i) => (
+          <li>
+            <h3>{i.city} <span class="muted">– {i.name}</span></h3>
+            <p>{i.address}<br />
+              Telefon: {i.phones.map((ph, n) => <>{n > 0 && ', '}<a href={tel(ph)}>{ph}</a></>)}</p>
+            <table>
+              <tbody>
+                <tr><th>Po–Pá</th><td>{i.weekdays ?? 'zavřeno'}</td></tr>
+                <tr><th>So, Ne, svátky</th><td>{i.weekend}</td></tr>
+              </tbody>
+            </table>
+            {i.note && <p class="small muted">{i.note}</p>}
+            <p class="small"><a href={`https://mapy.cz/zakladni?q=${encodeURIComponent(i.address)}`} target="_blank" rel="noopener">Mapa</a> · <a href={i.source} target="_blank" rel="noopener">Údaje u pojišťovny</a></p>
+          </li>
+        ))}
+      </ul>
+
+      {p.missing && p.missing.length > 0 && (
+        <>
+          <h2>Okresy bez vlastní pohotovosti</h2>
+          <p>V seznamech pojišťoven teď nemají stálou zubní pohotovost: {p.missing.map((m, n) => <>{n > 0 && '; '}<strong>{m.okres}</strong> (nejblíž {m.nearest})</>)}. Pojišťovny seznam průběžně doplňují, a kde se ordinace ve službě střídají, slouží každý den jiná. Aktuální stav pro konkrétní den najdete ve <a href="https://pohotovosti.vzp.cz/seznam-pohotovosti/?queryTyp=3" target="_blank" rel="noopener">vyhledávání pohotovostí VZP</a>.</p>
+        </>
+      )}
+
+      <p class="warn">Ordinační doba pohotovostí se může změnit, hlavně o svátcích. Před cestou raději zavolejte. Pokud tu najdete chybu, <a href="/kontakt">napište mi</a> a opravím ji.</p>
+
+      {accepting.length > 0 && (
+        <>
+          <h2>Po pohotovosti: zubaři {meta.loc}, kteří berou nové pacienty</h2>
+          <p>Pohotovost řeší jen akutní potíže. Pokud nemáte svého zubaře, tyto ordinace mi potvrdily, že nové pacienty berou:</p>
+          <ul class="list">{accepting.map((c) => <ClinicRow c={c} />)}</ul>
+          <p><a href={`/kraj/${meta.slug}`}>Všichni zubaři {meta.loc} →</a></p>
+        </>
+      )}
+
+      <h2>Časté otázky</h2>
+      <div class="faq">{faq.map((f) => <details><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>
+
+      <p>Víc o tom, jak pohotovosti od roku 2026 fungují: <a href="/poradna/zubni-pohotovost">Zubní pohotovost: jak funguje a kolik zaplatíte</a>.</p>
+
+      <h2>Zdroje</h2>
+      <ul class="small">{p.sources.map((s) => <li><a href={s.url} target="_blank" rel="noopener">{s.title}</a></li>)}</ul>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .rules { background: var(--brand-soft); border: 1px solid #bfe9ea; border-radius: 4px; padding: 14px 18px; margin: 20px 0; }
+  .rules p { margin: .4em 0; }
+  .lps { list-style: none; padding: 0; display: grid; gap: 14px; }
+  .lps li { border: 1px solid var(--line); border-radius: 4px; padding: 14px 18px; }
+  .lps h3 { margin: 0 0 6px; font-size: 1.1rem; }
+  .lps p { margin: .3em 0; }
+  .lps table { border-collapse: collapse; margin: 8px 0; font-size: .95rem; }
+  .lps th, .lps td { border: 1px solid var(--line); padding: 4px 10px; text-align: left; }
+  .warn { border-left: 3px solid #d99a00; padding-left: 12px; }
+  .list { list-style: none; padding: 0; }
+  .faq details { border-bottom: 1px solid var(--line); padding: 10px 0; }
+  .faq summary { cursor: pointer; font-weight: 600; }
+</style>
