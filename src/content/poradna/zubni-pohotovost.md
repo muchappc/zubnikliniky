@@ -30,6 +30,8 @@ Od 1. 1. 2026 přebraly odpovědnost za organizaci pohotovostí – lékařskýc
 
 Aktuální seznam pohotovostí s ordinační dobou zveřejňují **zdravotní pojišťovny na svých webech** (například VZP v sekci o pohotovostech). Před cestou si vždy ověřte, která ordinace slouží právě ten den.
 
+Konkrétní adresy, telefony a ordinační dobu jsem sepsal pro [Moravskoslezský kraj](/zubni-pohotovost/moravskoslezsky-kraj) (Ostrava, Havířov, Karviná, Třinec, Opava, Bruntál). Další kraje postupně doplním.
+
 ## Kdy jít na pohotovost
 
 Pohotovost je pro situace, kdy se váš stav **náhle zhorší mimo běžnou pracovní dobu**:
